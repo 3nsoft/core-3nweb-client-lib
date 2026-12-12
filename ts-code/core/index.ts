@@ -87,10 +87,10 @@ export class Core {
 
 	static make(
 		conf: CoreConf, makeNet: MakeNet, makeResolver: ServiceLocatorMaker, sysFilesOnDevice: () => Promise<FSItem>,
-		makeCryptor: makeCryptor, random: AsyncRNG
+		makeCryptor: makeCryptor, random: AsyncRNG, platformVersion: string
 	): Core {
 		const dirs = appDirs(conf.dataDir);
-		const logger = makeLogger(dirs.getUtilFS());
+		const logger = makeLogger(dirs.getUtilFS(), platformVersion);
 		const core = new Core(
 			makeNet, makeResolver, makeCryptor, random, dirs, sysFilesOnDevice, logger, conf.signUpUrl
 		);

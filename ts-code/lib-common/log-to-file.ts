@@ -32,31 +32,14 @@ function logFileName(now: Date, appDomain?: string): string {
 	);
 }
 
-let version: string;
-function getCurrentCoreVersion(): string {
-	if (typeof version !== 'string') {
-		try {
-			const packInfo = require('../../../package.json');
-			if ( typeof packInfo.version === 'string') {
-				version = packInfo.version;
-			} else {
-				version = 'unspecified';
-			}
-		} catch (err) {
-			version = 'unspecified';
-		}
-	}
-	return version;
-}
-
-export function makeLogger(utilDir: string) {
+export function makeLogger(utilDir: string, platformVersion: string) {
 
 	async function logError(err: any, msg?: string): Promise<void> {
 		try {
 			const now = new Date();
 			const entry = `
 ${now} ==================================
-Core version ${getCurrentCoreVersion()}
+Platform version ${platformVersion}
 Log level: error.${msg ? `
 ${msg}` : ''}
 ${stringifyErr(err)}`;
@@ -88,7 +71,7 @@ ${stringifyErr(err)}`;
 			const now = new Date();
 			const entry = `
 ${now} ==================================
-Core version ${getCurrentCoreVersion()}
+Platform version ${platformVersion}
 Log level: warning.
 ${msg}
 ${err ? stringifyErr(err) : ''}`;
@@ -109,7 +92,7 @@ ${err ? stringifyErr(err) : ''}`;
 			const now = new Date();
 			const entry = `
 ${now} ==================================
-App ${appDomain}, running on core version ${getCurrentCoreVersion()}
+App ${appDomain}, running on platform version ${platformVersion}
 Log level: ${type}.${msg ? `
 ${msg}` : ''}
 ${stringifyErr(err)}`;

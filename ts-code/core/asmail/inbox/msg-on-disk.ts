@@ -86,8 +86,8 @@ export class MsgOnDisk {
 		const msg = new MsgOnDisk(msgId, path, msgDownloader, status, objIds);
 		await writeJSON(path, META_FNAME, meta, true);
 		if (mainObj) {
-			await ObjVersionOnDisk.saveCompleteFile(msg.objFilePath(meta.extMeta.objIds[0]), mainObj);
-			if (meta.extMeta.objIds.length === 1) {
+			const savingOk = await ObjVersionOnDisk.saveCompleteFile(msg.objFilePath(meta.extMeta.objIds[0]), mainObj);
+			if (savingOk && (meta.extMeta.objIds.length === 1)) {
 				status.onDisk = true;
 			}
 		}

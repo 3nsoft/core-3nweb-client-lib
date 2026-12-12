@@ -117,15 +117,17 @@ export class ObjVersionOnDisk {
 		return { obj, write$ };
 	}
 
-	static async saveCompleteFile(path: string, objSrc: ObjSource): Promise<void> {
+	static async saveCompleteFile(path: string, objSrc: ObjSource): Promise<boolean> {
 		try {
 			const objFile = await ObjVersionFile.createNew(path);
 			const header = await objSrc.readHeader();
 			const segs = await objSrc.segSrc.readAt(0, undefined);
 			await objFile.saveHeader(header, false);
 			await objFile.saveSegs(segs!, 0, undefined, true);
+			return true;
 		} catch (err) {
 			console.error(err);
+			return false;
 		}
 	}
 

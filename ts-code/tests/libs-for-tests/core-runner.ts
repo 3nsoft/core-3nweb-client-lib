@@ -62,6 +62,8 @@ export const testApp = {
 
 let numOfRunningCores = 0;
 
+const PLATFORM_VERSION = `core-`+require(join(__dirname, '..', '..', '..', 'package.json')).version;
+
 export interface User {
 	userId: string;
 	pass: string;
@@ -128,7 +130,8 @@ export class CoreRunner {
 			makeLocator,
 			sysFilesOnDevice,
 			makeNativeCryptor,
-			random
+			random,
+			PLATFORM_VERSION
 		);
 	}
 

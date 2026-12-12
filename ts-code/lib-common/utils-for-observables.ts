@@ -171,6 +171,7 @@ export interface CancellableProc {
 export class RestartableProc {
 	private runningProcs: Subscription|undefined = undefined;
 	private shouldProcRestart = false;
+	private neverStarted = true;
 
 	constructor(
 		private readonly restartAwaitSecs: number,
@@ -180,13 +181,16 @@ export class RestartableProc {
 	}
 
 	private startProc(): void {
-		let sleepBeforeConnect: Promise<void>;
 		if (this.runningProcs) {
 			this.runningProcs.unsubscribe();
 			this.runningProcs = undefined;
-			sleepBeforeConnect = sleep(this.restartAwaitSecs*1000);
-		} else {
+		}
+		let sleepBeforeConnect: Promise<void>;
+		if (this.neverStarted) {
 			sleepBeforeConnect = sleep(1);
+			this.neverStarted = false;
+		} else {
+			sleepBeforeConnect = sleep(this.restartAwaitSecs*1000);
 		}
 		const clearAndRestartIfShould = () => {
 			this.runningProcs = undefined;
