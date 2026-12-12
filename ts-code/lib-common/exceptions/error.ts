@@ -23,12 +23,12 @@ type RuntimeException = web3n.RuntimeException;
 export type ErrorWithCause = (Error & { cause: any; }) | RuntimeException;
 
 export function errWithCause(cause: any, message: string): ErrorWithCause|RuntimeException {
-	if ((cause as RuntimeException).runtimeException) {
+	if (!!cause && (cause as RuntimeException).runtimeException) {
 		return makeRuntimeException('secondary', { message, cause }, {});
 	} else {
 		const err = <ErrorWithCause> new Error(message);
 		err.cause = cause;
-		if ((cause as EncryptionException).failedCipherVerification) {
+		if (!!cause && (cause as EncryptionException).failedCipherVerification) {
 			(err as any as EncryptionException).failedCipherVerification = true;
 		}
 		return err;

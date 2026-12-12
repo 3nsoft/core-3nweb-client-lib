@@ -15,29 +15,21 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Observable, Subject, merge } from 'rxjs';
-import { StorageOwner } from '../../../lib-client/3nstorage/storage-owner';
+import { Observable, Subject, Subscription, from, merge } from 'rxjs';
+import { StorageOwner } from '../../../lib-common/service-clients/3nstorage/storage-owner';
 import { ObjFiles } from './obj-files';
-import { Storage } from '../../../lib-client/xsp-fs/common';
+import { Storage } from '../../../lib-common/xsp-fs/common';
 import { events } from '../../../lib-common/service-api/3nstorage/owner';
-import { mergeMap, filter, share } from 'rxjs/operators';
-import type { LogError } from '../../../lib-client/logging/log-to-file';
-import { addToStatus, type ConnectionStatus } from '../../../lib-client/request-utils';
+import { mergeMap, filter, share, tap } from 'rxjs/operators';
+import { LogError } from '../../../lib-common/log-to-file';
+import { ConnectionStatus } from '../../../lib-common/service-clients/request-utils';
 import { noop } from '../common/utils';
 import { SubscribingClient } from '../../../lib-common/ipc/generic-ipc';
-import { CancellableProcHolder } from '../../../lib-common/utils-for-observables';
+import { RestartableProc } from '../../../lib-common/utils-for-observables';
+import { PingRequestEvent, startPeriodicPing } from '../../../lib-common/ipc/event-src-ping';
 
 export interface StorageConnectionStatus extends ConnectionStatus {
 	service: 'storage';
-}
-
-function toStorageConnectionStatus(
-	status: ConnectionStatus, params?: Partial<StorageConnectionStatus>
-): StorageConnectionStatus {
-	return addToStatus<StorageConnectionStatus>(status, {
-		service: 'storage',
-		...params
-	});
 }
 
 
@@ -49,41 +41,77 @@ export class RemoteEvents {
 
 	private readonly connectionEvents = new Subject<StorageConnectionStatus>();
 	readonly connectionEvent$ = this.connectionEvents.asObservable().pipe(share());
-	private listening = new CancellableProcHolder();
+	private readonly proc: RestartableProc;
 
 	constructor(
 		private readonly remoteStorage: StorageOwner,
 		private readonly files: ObjFiles,
 		private readonly broadcastNodeEvent: Storage['broadcastNodeEvent'],
+		private readonly pingPeriodSecs: number,
 		private readonly logError: LogError
 	) {
+		this.proc = new RestartableProc(this.pingPeriodSecs, this.makeAllProcs.bind(this));
 		Object.seal(this);
 	}
 
-	private async subscribeToEventSrcAndPassHeartbeats(): Promise<Observable<unknown>> {
-		const { client, watchHeartbeat } = await this.remoteStorage.openEventSource();
-		watchHeartbeat({
-			next: ev => {
-				this.connectionEvents.next(toStorageConnectionStatus(ev));
-				if (ev.type === 'heartbeat') {
+	private makeAllProcs(): Observable<unknown> {
+		return from(this.remoteStorage.openEventSource())
+		.pipe(
+			mergeMap(({ client, url }) => {
+				return merge(
+					this.makePingProc(client, url),
+					this.absorbObjChange(client),
+					this.absorbObjRemoval(client),
+
+					// XXX commenting out these for now, as server hasn't implemented these
+					// this.absorbObjVersionArchival(client),
+					// this.absorbArchVersionRemoval(client)
+				);
+			})
+		);
+	}
+
+	private makePingProc(client: SubscribingClient, url: string): Observable<PingRequestEvent> {
+		const signalState = (params: Pick<StorageConnectionStatus, 'type'|'pingDuration'|'error'>): void => {
+			this.connectionEvents.next({ service: 'storage', url, ...params });
+			switch (params.type) {
+				case 'connected':
+				case 'ping':
 					this.remoteStorage.connectedState.setState();
-				} else if ((ev.type === 'heartbeat-skip') || (ev.type === 'disconnected')) {
+					break;
+				case 'disconnected':
 					this.remoteStorage.connectedState.clearState();
+					break;
+			}
+		};
+		signalState({ type: 'connected' });
+		return new Observable<PingRequestEvent>(
+			obs => {
+				const stopPing = startPeriodicPing(client, this.pingPeriodSecs*1000, obs);
+				return () => {
+					stopPing();
+					client.close();
 				}
 			}
-		});
-		return merge(
-			this.absorbObjChange(client),
-			this.absorbObjRemoval(client),
-
-			// XXX commenting out these for now, as server hasn't implemented these
-			// this.absorbObjVersionArchival(client),
-			// this.absorbArchVersionRemoval(client)
+		).pipe(
+			tap({
+				next: ev => {
+					signalState({ type: 'ping', pingDuration: ev.pingDurationMillis });
+				},
+				complete: () => {
+					signalState({ type: 'disconnected' });
+					client.close();
+				},
+				error: err => {
+					signalState({ type: 'disconnected', error: err });
+					client.close();
+				}
+			})
 		);
 	}
 
 	async close(): Promise<void> {
-		this.listening.stop();
+		this.proc.stop();
 		this.connectionEvents.complete();
 	}
 
@@ -185,19 +213,12 @@ export class RemoteEvents {
 		);
 	}
 
-	stopNetworkActivity(): void {
-		this.listening.stop();
+	suspendNetworkActivity(): void {
+		this.proc.stop();
 	}
 
 	resumeNetworkActivity(): void {
-		const completion = this.listening.stop();
-		if (completion) {
-			this.listening.startWith(
-				completion.then(() => this.subscribeToEventSrcAndPassHeartbeats())
-			);
-		} else {
-			this.listening.startWith(this.subscribeToEventSrcAndPassHeartbeats());
-		}
+		this.proc.start();
 	}
 
 }

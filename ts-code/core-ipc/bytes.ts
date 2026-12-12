@@ -16,7 +16,7 @@
 */
 
 import { ObjectReference, fixInt, errFromMsg, ErrorValue, errToMsg, Value, valOfOpt, toOptVal, fixArray, valOfOptInt, packInt, unpackInt, methodPathFor } from '../ipc-via-protobuf/protobuf-msg';
-import { ProtoType } from '../lib-client/protobuf-type';
+import { ProtoType } from '../lib-common/protobuf-type';
 import { bytes as pb } from '../protos/bytes.proto';
 import { ExposedFn, ExposedObj, checkRefObjTypeIs, CoreSideServices, Caller } from '../ipc-via-protobuf/connector';
 

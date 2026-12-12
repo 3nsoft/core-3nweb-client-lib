@@ -18,28 +18,28 @@
 import { FileException } from '../../../lib-common/exceptions/file';
 import { Observable, from } from 'rxjs';
 import { NamedProcs } from '../../../lib-common/processes/synced';
-import { DownloadEventSink, ObjId, SyncedObjStatus } from '../../../lib-client/xsp-fs/common';
-import { ObjFolders, CanMoveObjToDeeperCache } from '../../../lib-client/objs-on-disk/obj-folders';
+import { DownloadEventSink, ObjId, SyncedObjStatus } from '../../../lib-common/xsp-fs/common';
+import { ObjFolders, CanMoveObjToDeeperCache } from '../../../lib-common/objs-on-disk/obj-folders';
 import * as fs from '../../../lib-common/async-fs-node';
-import { ObjOnDisk, GetBaseSegsOnDisk, InitDownloadParts } from '../../../lib-client/objs-on-disk/obj-on-disk';
+import { ObjVersionOnDisk, GetBaseSegsOnDisk, InitDownloadParts } from '../../../lib-common/objs-on-disk/obj-version-on-disk';
 import { join } from 'path';
 import { ObjSource, Subscribe } from 'xsp-files';
 import { Downloader } from './downloader';
 import { assert } from '../../../lib-common/assert';
 import { mergeMap, filter, tap } from 'rxjs/operators';
-import { FileWrite } from '../../../lib-client/objs-on-disk/file-writing-proc';
+import { FileWrite } from '../../../lib-common/objs-on-disk/file-writing-proc';
 import { flatTap } from '../../../lib-common/utils-for-observables';
 import { GC } from './obj-files-gc';
 import { ObjStatus } from './obj-status';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { makeTimedCache } from "../../../lib-common/timed-cache";
 import { DiffInfo } from '../../../lib-common/service-api/3nstorage/owner';
 import { FiniteChunk, FiniteSegsChunk } from '../../../lib-common/objs-on-disk/file-layout';
-import { StorageOwner as RemoteStorage } from '../../../lib-client/3nstorage/storage-owner';
-import { UploadHeaderChange } from '../../../lib-client/xsp-fs/common';
+import { StorageOwner as RemoteStorage } from '../../../lib-common/service-clients/3nstorage/storage-owner';
+import { UploadHeaderChange } from '../../../lib-common/xsp-fs/common';
 import { saveUploadHeaderFile } from './upload-header-file';
 import { noop } from '../common/utils';
-import { makeObjVersionNotFoundExc } from '../../../lib-client/xsp-fs/exceptions';
+import { makeObjVersionNotFoundExc } from '../../../lib-common/xsp-fs/exceptions';
 
 export const UNSYNCED_FILE_NAME_EXT = 'unsynced';
 export const REMOTE_FILE_NAME_EXT = 'v';
@@ -214,8 +214,8 @@ function notFoundOrReThrow(exc: FileException): undefined {
 
 export class SyncedObj {
 
-	private readonly remoteVers = makeTimedCache<number, ObjOnDisk>(60*1000);
-	private readonly localVers = makeTimedCache<number, ObjOnDisk>(60*1000);
+	private readonly remoteVers = makeTimedCache<number, ObjVersionOnDisk>(60*1000);
+	private readonly localVers = makeTimedCache<number, ObjVersionOnDisk>(60*1000);
 
 	private constructor(
 		public readonly objId: ObjId,
@@ -244,11 +244,11 @@ export class SyncedObj {
 		const status = await ObjStatus.makeForDownloadedVersion(objFolder, objId, version, version, logError);
 		const obj = new SyncedObj(objId, objFolder, status, downloader, scheduleGC);
 		const fPath = obj.remoteVerPath(version);
-		const objVer = await ObjOnDisk.createFileForExistingVersion(
+		const objVer = await ObjVersionOnDisk.createFileForExistingVersion(
 			obj.objId, version, fPath, obj.downloader, obj.remoteObjSegsGetterFromDisk, parts
 		).catch((exc: FileException) => {
 			if (exc.alreadyExists) {
-				return ObjOnDisk.forExistingFile(
+				return ObjVersionOnDisk.forExistingFile(
 					obj.objId, version, fPath, obj.downloader, obj.remoteObjSegsGetterFromDisk
 				);
 			} else {
@@ -299,26 +299,26 @@ export class SyncedObj {
 
 	private async instanceOfLocalObjVer(
 		version: number
-	): Promise<ObjOnDisk> {
+	): Promise<ObjVersionOnDisk> {
 		let objVer = this.localVers.get(version);
 		if (objVer) { return objVer; }
 		const fPath = this.localVerPath(version);
-		objVer = await ObjOnDisk.forExistingFile(
+		objVer = await ObjVersionOnDisk.forExistingFile(
 			this.objId, version, fPath, this.downloader, this.localAndSyncedObjSegsGetterFromDisk
 		);
 		this.localVers.set(version, objVer);
 		return objVer;
 	}
 
-	private async instanceOfRemoteObjVer(version: number): Promise<ObjOnDisk> {
+	private async instanceOfRemoteObjVer(version: number): Promise<ObjVersionOnDisk> {
 		let objVer = this.remoteVers.get(version);
 		if (objVer) { return objVer; }
 		const fPath = this.remoteVerPath(version);
 		objVer = ((await isOnDisk(fPath)) ?
-			await ObjOnDisk.forExistingFile(
+			await ObjVersionOnDisk.forExistingFile(
 				this.objId, version, fPath, this.downloader, this.remoteObjSegsGetterFromDisk
 			) :
-			await ObjOnDisk.createFileForExistingVersion(
+			await ObjVersionOnDisk.createFileForExistingVersion(
 				this.objId, version, fPath, this.downloader, this.remoteObjSegsGetterFromDisk
 			)
 		);
@@ -334,7 +334,7 @@ export class SyncedObj {
 		}
 		let objVer = this.localVers.get(v);
 		if (!objVer) {
-			objVer = await ObjOnDisk.forExistingFile(
+			objVer = await ObjVersionOnDisk.forExistingFile(
 				this.objId, v, this.localVerPath(v), this.downloader, this.localAndSyncedObjSegsGetterFromDisk);
 			this.localVers.set(v, objVer);
 		}
@@ -346,7 +346,7 @@ export class SyncedObj {
 		let objVer = this.remoteVers.get(v);
 		if (!objVer) {
 			try {
-				objVer = await ObjOnDisk.forExistingFile(
+				objVer = await ObjVersionOnDisk.forExistingFile(
 					this.objId, v, this.remoteVerPath(v), this.downloader, this.remoteObjSegsGetterFromDisk
 				);
 				this.remoteVers.set(v, objVer);
@@ -367,7 +367,7 @@ export class SyncedObj {
 		}
 		const fPath = this.localVerPath(version);
 		// write$ process creates version file, and removes it when error happens
-		const { obj, write$ } = await ObjOnDisk.createFileForWriteOfNewVersion(
+		const { obj, write$ } = await ObjVersionOnDisk.createFileForWriteOfNewVersion(
 			this.objId, version, fPath, encSub, this.downloader, this.localAndSyncedObjSegsGetterFromDisk
 		);
 		this.localVers.set(version, obj);

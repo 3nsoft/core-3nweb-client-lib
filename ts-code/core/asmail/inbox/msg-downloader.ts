@@ -15,11 +15,11 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { MailRecipient, makeMsgNotFoundException } from "../../../lib-client/asmail/recipient";
-import { ObjDownloader, InitDownloadParts, splitSegsDownloads, DownloadsRunner } from "../../../lib-client/objs-on-disk/obj-on-disk";
+import { MailRecipient, makeMsgNotFoundException } from "../../../lib-common/service-clients/asmail/recipient";
+import { ObjDownloader, InitDownloadParts, splitSegsDownloads, DownloadsRunner } from "../../../lib-common/objs-on-disk/obj-version-on-disk";
 import { MsgMeta } from "../../../lib-common/service-api/asmail/retrieval";
 import { Layout } from "xsp-files";
-import { ObjId } from "../../../lib-client/xsp-fs/common";
+import { ObjId } from "../../../lib-common/xsp-fs/common";
 import { sleep } from "../../../lib-common/processes/sleep";
 
 type InboxException = web3n.asmail.InboxException;

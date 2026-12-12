@@ -20,12 +20,12 @@ import { iterFilesIn, iterFoldersIn, isContainerEmpty, addFileTo, addFolderTo } 
 import { utf8 } from '../../../lib-common/buffer-utils';
 import { AsyncSBoxCryptor } from 'xsp-files';
 import { SendingParams, SuggestedNextKeyPair } from '../msg/common';
-import { Encryptor } from '../../../lib-common/async-cryptor-wrap';
+import { Encryptor } from '../../../lib-common/crypto/async-cryptor-wrap';
 import { ASMailKeyPair } from '../../keyring/common';
-import { NetClient } from '../../../lib-client/request-utils';
-import { LogWarning, LogError } from '../../../lib-client/logging/log-to-file';
-import { ServiceLocator } from '../../../lib-client/networks';
-import { AsyncRNG } from '../../../lib-common/rng-def';
+import { NetClient } from '../../../lib-common/service-clients/request-utils';
+import { LogWarning, LogError } from '../../../lib-common/log-to-file';
+import { ServiceLocator } from '../../../lib-common/service-clients/networks';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 import { makeRuntimeException } from '../../../lib-common/exceptions/runtime';
 
 type OutgoingMessage = web3n.asmail.OutgoingMessage;

@@ -16,21 +16,21 @@
 */
 
 import { box } from 'ecma-nacl';
-import { MailerIdProvisioner } from '../../lib-client/mailer-id/provisioner';
-import { getKeyCert, keyFromJson, use as keyUse } from '../../lib-common/jwkeys';
-import { PKLoginException } from '../../lib-client/user-with-pkl-session';
+import { MailerIdProvisioner } from '../../lib-common/service-clients/mailer-id/provisioner';
+import { getKeyCert, keyFromJson, use as keyUse } from '../../lib-common/crypto/jwkeys';
+import { PKLoginException } from '../../lib-common/service-clients/user-with-pkl-session';
 import { SingleProc } from '../../lib-common/processes/synced';
 import { GenerateKey } from '../startup/sign-in';
-import { LogError, LogWarning } from '../../lib-client/logging/log-to-file';
-import { NetClient } from '../../lib-client/request-utils';
-import { startMidSession, authenticateMidSession } from '../../lib-client/mailer-id/login';
-import { ServiceLocator } from '../../lib-client/networks';
+import { LogError, LogWarning } from '../../lib-common/log-to-file';
+import { NetClient } from '../../lib-common/service-clients/request-utils';
+import { startMidSession, authenticateMidSession } from '../../lib-common/service-clients/mailer-id/login';
+import { ServiceLocator } from '../../lib-common/service-clients/networks';
 import { IdKeysStorage } from './key-storage';
-import { MailerIdSigner } from '../../lib-common/mailerid-sigs/user';
-import { verifySignature } from '../../lib-common/mailerid-sigs/relying-party';
+import { MailerIdSigner } from '../../lib-common/crypto/mailerid-sigs/user';
+import { verifySignature } from '../../lib-common/crypto/mailerid-sigs/relying-party';
 import { getRootCertForKey } from '../asmail/key-verification';
 import { deepEqual } from '../../lib-common/json-utils';
-import { AsyncRNG } from '../../lib-common/rng-def';
+import { AsyncRNG } from '../../lib-common/crypto/rng-def';
 
 type JsonKey = web3n.keys.JsonKey;
 

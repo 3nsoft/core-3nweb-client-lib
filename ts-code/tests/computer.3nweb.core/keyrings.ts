@@ -16,7 +16,7 @@
 */
 
 import { makePeersKeyring } from "../../core/keyring/peer-keys";
-import { getOrMakeDirOnInit } from "../../lib-client/fs-utils/fs-sync-utils";
+import { getOrMakeDirOnInit } from "../../lib-common/fs-utils/fs-sync-utils";
 import { afterEachCond, beforeAllWithTimeoutLog, itCond } from "../libs-for-tests/jasmine-utils";
 import { setupWithUsers } from "../libs-for-tests/setups";
 import { makeSetupWithTwoDevsFSs } from "./test-utils";
@@ -24,7 +24,7 @@ import { bytes as random } from "../../lib-common-on-node/random-node";
 import { console } from "inspector";
 import { generateKeyPair } from "../../core/keyring/common";
 import { toCanonicalAddress } from "../../lib-common/canonical-address";
-import { Logger } from "../../lib-client/logging/log-to-file";
+import { Logger } from "../../lib-common/log-to-file";
 import { bytesEqual } from "../libs-for-tests/bytes-equal";
 
 const logger: Logger = {

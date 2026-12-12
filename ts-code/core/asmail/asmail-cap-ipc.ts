@@ -16,7 +16,7 @@
 */
 
 import { fixInt, fixArray, valOfOpt, Value, toVal, valOfOptJson, toOptVal, toOptAny, toOptJson, packInt, unpackInt, valOfOptInt, valOfOptAny, errToMsg, ErrorValue, errFromMsg, ObjectReference, AnyValue, decodeFromUtf8, encodeToUtf8, methodPathFor } from '../../ipc-via-protobuf/protobuf-msg';
-import { ProtoType } from '../../lib-client/protobuf-type';
+import { ProtoType } from '../../lib-common/protobuf-type';
 import { asmail as pb } from '../../protos/asmail.proto';
 import { ExposedObj, ExposedFn, makeIPCException, EnvelopeBody, Caller, CoreSideServices } from '../../ipc-via-protobuf/connector';
 import { Subject } from 'rxjs';

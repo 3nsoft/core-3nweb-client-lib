@@ -19,7 +19,7 @@ import { itCond, beforeAllWithTimeoutLog, afterAllCond } from '../libs-for-tests
 import { stringOfB64UrlSafeCharsSync, bytes as randomBytes } from '../../lib-common-on-node/random-node';
 import { join, basename } from 'path';
 import { mkdir, rmDirWithContent, existsFolder, readFile, readdir, writeFile } from '../../lib-common/async-fs-node';
-import { ObjFolders, Cfg } from '../../lib-client/objs-on-disk/obj-folders';
+import { ObjFolders, Cfg } from '../../lib-common/objs-on-disk/obj-folders';
 
 const TEST_DATA = join(__dirname,
 	`../../../test-ObjFolders-${stringOfB64UrlSafeCharsSync(10)}`);

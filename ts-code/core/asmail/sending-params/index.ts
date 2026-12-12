@@ -19,9 +19,9 @@ import { makeParamsFromOthers } from './params-from-others';
 import { makeOwnSendingParams } from './own-params';
 import { ResourcesForSending } from '../delivery/common';
 import { ResourcesForReceiving } from '../inbox';
-import { ParamOnServer } from '../../../lib-client/asmail/service-config';
+import { ParamOnServer } from '../../../lib-common/service-clients/asmail/service-config';
 import { makeAnonymousInvites } from './invitations-anon';
-import { AsyncRNG } from '../../../lib-common/rng-def';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 
 export { SendingParams } from './params-from-others';
 

@@ -16,12 +16,12 @@
 */
 
 import { toCanonicalAddress } from '../../lib-common/canonical-address';
-import { getKeyCert } from '../../lib-common/jwkeys';
-import { getMailerIdInfoFor } from '../../lib-client/service-locator';
-import { NetClient } from '../../lib-client/request-utils';
-import { verifyPubKey } from '../../lib-common/mailerid-sigs/relying-party';
-import { makeMalformedCertsException } from '../../lib-common/mailerid-sigs';
-import { ServiceLocator } from '../../lib-client/networks';
+import { getKeyCert } from '../../lib-common/crypto/jwkeys';
+import { getMailerIdInfoFor } from '../../lib-common/service-clients/service-locator';
+import { NetClient } from '../../lib-common/service-clients/request-utils';
+import { verifyPubKey } from '../../lib-common/crypto/mailerid-sigs/relying-party';
+import { makeMalformedCertsException } from '../../lib-common/crypto/mailerid-sigs';
+import { ServiceLocator } from '../../lib-common/service-clients/networks';
 
 type JsonKey = web3n.keys.JsonKey;
 type SignedLoad = web3n.keys.SignedLoad;

@@ -18,7 +18,7 @@
 import { FileException } from '../exceptions/file';
 import { SingleProc } from '../processes/synced';
 import { utf8 } from '../buffer-utils';
-import { pseudoRNG, stringOfB64UrlSafeChars } from '../rng-def';
+import { pseudoRNG, stringOfB64UrlSafeChars } from '../crypto/rng-def';
 import { ConnectException } from '../exceptions/http';
 import { appendFiniteSink } from '../obj-streaming/sink-utils';
 

@@ -21,14 +21,14 @@ import { objectFromQueryExecResult, SQLiteOn3NStorage, SQLiteOnSyncedFS } from "
 import { checkIfV1AndReadPeerKeys, v1RatchetedSendingPairToV2SendingKeyPairDbEntry, v1ReceptionPairToV2RecipientKeyPairDbEntry } from "../v1/json-files";
 import { SuggestedNextKeyPair } from "../../../../asmail/msg/common";
 import { generateKeyPair, MIN_PERIOD_FOR_PAIR, PID_LENGTH } from "../../../common";
-import { AsyncRNG, stringOfB64UrlSafeChars } from "../../../../../lib-common/rng-def";
+import { AsyncRNG, stringOfB64UrlSafeChars } from "../../../../../lib-common/crypto/rng-def";
 import { base64 } from "../../../../../lib-common/buffer-utils";
 import { box, secret_box as sbox } from 'ecma-nacl';
 import { addToNumberLineSegments } from "../../../../../lib-common/number-line";
 import { PairEvent, recipientPairEntryFromJSON, sendingPairEntryFromJSON } from "./logs";
 import { SingleProc } from "../../../../../lib-common/processes/synced";
 import { LogEntry } from "../../../../../lib-common/dataset-sync/per-device-json-array-logs";
-import { LogError } from "../../../../../lib-client/logging/log-to-file";
+import { LogError } from "../../../../../lib-common/log-to-file";
 
 type WritableFS = web3n.files.WritableFS;
 type WritableFile = web3n.files.WritableFile;

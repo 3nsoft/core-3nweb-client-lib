@@ -15,11 +15,11 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { StorageGetter } from '../../../lib-client/xsp-fs/common';
+import { StorageGetter } from '../../../lib-common/xsp-fs/common';
 import { ConnectException } from '../../../lib-common/exceptions/http';
 import { NamedProcs } from '../../../lib-common/processes/synced';
-import { MailRecipient, makeFailToDecryptMsgException, makeMsgNotFoundException } from '../../../lib-client/asmail/recipient';
-import { ServiceLocator } from '../../../lib-client/networks';
+import { MailRecipient, makeFailToDecryptMsgException } from '../../../lib-common/service-clients/asmail/recipient';
+import { ServiceLocator } from '../../../lib-common/service-clients/networks';
 import { OpenedMsg, openMsg } from '../msg/opener';
 import { MsgKeyInfo } from '../../keyring';
 import { makeMsgIndex } from './msg-indexing';
@@ -29,7 +29,7 @@ import { checkAndExtractPKeyWithAddress } from '../key-verification';
 import * as delivApi from '../../../lib-common/service-api/asmail/delivery';
 import { InboxEvents } from './inbox-events';
 import { GetSigner } from '../../id-manager';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { AsyncSBoxCryptor, ObjSource } from 'xsp-files';
 import { ensureCorrectFS } from '../../../lib-common/exceptions/file';
 import { SendingParams } from '../msg/common';
@@ -38,10 +38,9 @@ import { CachedMessages } from './cached-msgs';
 import { MsgMeta } from '../../../lib-common/service-api/asmail/retrieval';
 import { MsgOnDisk } from './msg-on-disk';
 import { makeTimedCache } from "../../../lib-common/timed-cache";
-import { NetClient } from '../../../lib-client/request-utils';
-import { getOrMakeDirOnInit } from '../../../lib-client/fs-utils/fs-sync-utils';
-import { AsyncRNG } from '../../../lib-common/rng-def';
-import { startPeriodicConditionalTriggerProc } from '../../../lib-common/processes/periodic-trigger';
+import { NetClient } from '../../../lib-common/service-clients/request-utils';
+import { getOrMakeDirOnInit } from '../../../lib-common/fs-utils/fs-sync-utils';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 
 type MsgInfo = web3n.asmail.MsgInfo;
 type IncomingMessage = web3n.asmail.IncomingMessage;
@@ -50,8 +49,6 @@ type WritableFS = web3n.files.WritableFS;
 type InboxService = web3n.asmail.InboxService;
 type JsonKey = web3n.keys.JsonKey;
 type PKeyCertChain = web3n.keys.PKeyCertChain;
-
-const CONNECTION_CHECK_WAIT_SECS = 15;
 
 export interface ResourcesForReceiving {
 	address: string;
@@ -126,6 +123,8 @@ type R = ResourcesForReceiving['correspondents'];
 
 const MSG_INDEX_FOLDER = 'msg-index';
 
+const PING_PERIOD_SECS = 15;
+
 /**
  * Instance of this class represents inbox-on-mail-server.
  * It uses api to manage messages on a ASMail server, caching and recording
@@ -155,26 +154,18 @@ export async function makeInboxOnServer(
 	const downloader = new MsgDownloader(msgReceiver);
 	const cache = await CachedMessages.makeFor(cachePath, downloader, r.logError);
 	const index = await makeMsgIndex(indexSyncedFS, indexLocalFS, r.logError);
-	const inboxEvents = new InboxEvents(msgReceiver, getMsg, listNewMsgs, removeMsg, r.logError);
+	const inboxEvents = new InboxEvents(msgReceiver, getMsg, listNewMsgs, removeMsg, PING_PERIOD_SECS, r.logError);
 
 	inboxEvents.resumeNetworkActivity();
 
-	let stopConnectionCheckingProc: (() => void)|undefined = startPeriodicConditionalTriggerProc(
-		() => !inboxEvents.isConnected(),
-		() => inboxEvents.resumeNetworkActivity(),
-		CONNECTION_CHECK_WAIT_SECS
-	);
-
 	async function close(): Promise<void> {
-		stopConnectionCheckingProc?.();
-		stopConnectionCheckingProc = undefined;
 		index.stopSyncing();
 		inboxEvents.close();
 	}
 
 	function makeCAP(): InboxService {
 		const service: InboxService = {
-			getMsg,
+			getMsg: msgId => getMsg(msgId, undefined, undefined),
 			listMsgs,
 			removeMsg,
 			subscribe: inboxEvents.subscribe.bind(inboxEvents)
@@ -204,11 +195,15 @@ export async function makeInboxOnServer(
 		]);
 	}
 
-	async function msgFromDiskOrDownload(msgId: string): Promise<MsgOnDisk> {
+	async function msgFromDiskOrDownload(
+		msgId: string, meta: MsgMeta|undefined, mainObj: ObjSource|undefined
+	): Promise<MsgOnDisk> {
 		const msgOnDisk = await cache.findMsg(msgId);
 		if (msgOnDisk) { return msgOnDisk; }
-		const meta = await downloader.getMsgMeta(msgId, false);
-		return await cache.addMsg(msgId, meta);
+		if (!meta) {
+			meta = await downloader.getMsgMeta(msgId, false);
+		}
+		return await cache.addMsg(msgId, meta, mainObj);
 	}
 
 	function checkerOfMidKeyCerts(deliveryTS: number) {
@@ -217,9 +212,10 @@ export async function makeInboxOnServer(
 		);
 	}
 
-	function msgReadingAndOpening(msgId: string, mainObjId: string, msgOnDisk: MsgOnDisk) {
+	function msgReadingAndOpening(
+		msgId: string, mainObjId: string, msgOnDisk: MsgOnDisk, mainObjSrc: ObjSource|undefined
+	) {
 		// lazy main obj source
-		let mainObjSrc: ObjSource|undefined = undefined;
 		async function getMainObjHeader() {
 			if (!mainObjSrc) {
 				mainObjSrc = await msgOnDisk.getMsgObj(mainObjId);
@@ -237,12 +233,16 @@ export async function makeInboxOnServer(
 		};
 	}
 
-	async function startCachingAndAddKeyToIndex(msgId: string): Promise<boolean> {
-		const msgOnDisk = await msgFromDiskOrDownload(msgId);
-		const meta = await msgOnDisk.getMsgMeta();
+	async function startCachingAndAddKeyToIndex(
+		msgId: string, meta: MsgMeta|undefined, mainObj: ObjSource|undefined
+	): Promise<boolean> {
+		const msgOnDisk = await msgFromDiskOrDownload(msgId, undefined, undefined);
+		if (!meta) {
+			meta = await msgOnDisk.getMsgMeta();
+		}
 		const {
 			getMainObjHeader, getOpenedMsg
-		} = msgReadingAndOpening(msgId, meta.extMeta.objIds[0], msgOnDisk);
+		} = msgReadingAndOpening(msgId, meta.extMeta.objIds[0], msgOnDisk, mainObj);
 		try {
 			const decrOut = await r.correspondents.msgDecryptor(
 				meta.extMeta, getMainObjHeader, getOpenedMsg, checkerOfMidKeyCerts(msgOnDisk.deliveryTS)
@@ -335,7 +335,7 @@ export async function makeInboxOnServer(
 			}
 			if (msgIds.length === 0) { return indexedMsgs; }
 			await Promise.all(msgIds.map(msgId =>
-				startCachingAndAddKeyToIndex(msgId)
+				startCachingAndAddKeyToIndex(msgId, undefined, undefined)
 				.catch(async (exc: InboxException) => {
 					if (!exc.incompleteDelivery && !exc.msgNotFound) {
 						await logError(exc, `Failed to start caching message ${msgId}`);
@@ -359,7 +359,7 @@ export async function makeInboxOnServer(
 		if (msgIds.length === 0) { return []; }
 		// cache and index these
 		await Promise.all(msgIds.map(msgId =>
-			startCachingAndAddKeyToIndex(msgId)
+			startCachingAndAddKeyToIndex(msgId, undefined, undefined)
 			.catch(async (exc: InboxException) => {
 				if (!exc.incompleteDelivery && !exc.msgNotFound) {
 					await logError(exc, `Failed to start caching message ${msgId}`);
@@ -370,22 +370,28 @@ export async function makeInboxOnServer(
 		return (await index.listMsgs(fromTS)).filter(({ msgId }) => msgIds.includes(msgId));
 	}
 
-	async function getMsg(msgId: string): Promise<IncomingMessage> {
+	async function getMsg(
+		msgId: string, meta: MsgMeta|undefined, mainObj: ObjSource|undefined
+	): Promise<IncomingMessage> {
 		if (!msgId || (typeof msgId !== 'string')) {
 			throw `Given message id is not a non-empty string`;
 		}
 		return debouncingProc(`get msg #${msgId}`, async () => {
-			const msgOnDisk = await msgFromDiskOrDownload(msgId);
+			const msgOnDisk = await msgFromDiskOrDownload(msgId, meta, mainObj);
 			let msg = recentlyOpenedMsgs.get(msgId);
 			if (msg) {
 				return msgToUIForm(msg, msgOnDisk.deliveryTS, msgOnDisk);
 			}
-			const meta = await msgOnDisk.getMsgMeta();
+			if (!meta) {
+				meta = await msgOnDisk.getMsgMeta();
+			}
 			const mainObjId = meta.extMeta.objIds[0];
-			const mainObj = await msgOnDisk.getMsgObj(mainObjId);
+			if (!mainObj) {
+				mainObj = await msgOnDisk.getMsgObj(mainObjId);
+			}
 			let msgKey = await index.getKeyFor(msgId, meta.deliveryCompletion!);
 			if (!msgKey) {
-				if (!(await startCachingAndAddKeyToIndex(msgId))) {
+				if (!(await startCachingAndAddKeyToIndex(msgId, meta, mainObj))) {
 					throw makeFailToDecryptMsgException(msgId);
 				}
 				msgKey = await index.getKeyFor(msgId, meta.deliveryCompletion!);

@@ -19,9 +19,9 @@ import { utf8 } from '../../../lib-common/buffer-utils';
 import { errWithCause } from '../../../lib-common/exceptions/error';
 import { MsgEnvelope, MainBody, SuggestedNextKeyPair, SendingParams } from './common';
 import { makeSegmentsReader, AsyncSBoxCryptor, idToHeaderNonce, makeDecryptedByteSource, ObjSource } from 'xsp-files';
-import { FolderInJSON } from '../../../lib-client/xsp-fs/common';
+import { FolderInJSON } from '../../../lib-common/xsp-fs/common';
 import { MsgKeyRole } from '../../keyring';
-import { cryptoWorkLabels } from '../../../lib-client/cryptor-work-labels';
+import { cryptoWorkLabels } from '../../../lib-common/crypto/cryptor-work-labels';
 
 export { SuggestedNextKeyPair } from './common';
 

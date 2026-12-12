@@ -18,7 +18,7 @@
 import { Value, valOfOpt, toOptVal, methodPathFor } from '../../ipc-via-protobuf/protobuf-msg';
 import { ExposedObj, ExposedFn, Caller, CoreSideServices } from '../../ipc-via-protobuf/connector';
 import { exposeFSService, fsMsgType, makeFSCaller, fsItem } from '../../core-ipc/fs';
-import { ProtoType } from '../../lib-client/protobuf-type';
+import { ProtoType } from '../../lib-common/protobuf-type';
 import { storage as pb } from '../../protos/storage.proto';
 
 type Storage = web3n.storage.Service;

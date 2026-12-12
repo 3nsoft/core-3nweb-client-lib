@@ -15,20 +15,20 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { checkAvailableAddressesForName, addUser, checkAvailableDomains } from '../../lib-client/3nweb-signup';
-import { NetClient } from '../../lib-client/request-utils';
-import { use as keyUse, keyToJson } from '../../lib-common/jwkeys';
+import { checkAvailableAddressesForName, addUser, checkAvailableDomains } from '../../lib-common/service-clients/3nweb-signup';
+import { NetClient } from '../../lib-common/service-clients/request-utils';
+import { use as keyUse, keyToJson } from '../../lib-common/crypto/jwkeys';
 import { base64 } from '../../lib-common/buffer-utils';
 import { areAddressesEqual } from '../../lib-common/canonical-address';
-import * as keyDeriv from '../../lib-client/key-derivation';
+import * as keyDeriv from '../../lib-common/crypto/key-derivation';
 import type { GetUsersOnDisk } from '../app-files';
 import { box } from 'ecma-nacl';
 import { makeKeyGenProgressCB } from './sign-in';
-import { LogError } from '../../lib-client/logging/log-to-file';
+import { LogError } from '../../lib-common/log-to-file';
 import { UserMidParams, UserStorageParams } from '../../lib-common/user-admin-api/signup';
 import { ErrorWithCause, errWithCause } from '../../lib-common/exceptions/error';
 import type { Cryptor } from 'ecma-nacl-cryptors';
-import { AsyncRNG, stringOfB64Chars } from '../../lib-common/rng-def';
+import { AsyncRNG, stringOfB64Chars } from '../../lib-common/crypto/rng-def';
 
 type JsonKey = web3n.keys.JsonKey;
 type ProgressCB = web3n.startup.ProgressCB;

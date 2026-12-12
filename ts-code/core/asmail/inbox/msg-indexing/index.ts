@@ -18,8 +18,8 @@
 import type { MsgKeyInfo } from '../../../keyring';
 import { makeSqliteDBs } from './dataset/v1/sql-db';
 import { makeRecentMsgIndexChangesLogs } from './dataset/v1/logs';
-import type { LogError } from '../../../../lib-client/logging/log-to-file';
-import { getOrMakeDirOnInit } from '../../../../lib-client/fs-utils/fs-sync-utils';
+import type { LogError } from '../../../../lib-common/log-to-file';
+import { getOrMakeDirOnInit } from '../../../../lib-common/fs-utils/fs-sync-utils';
 import { makeSyncedFunc } from '../../../../lib-common/processes/synced';
 import { startDatasetSync } from '../../../../lib-common/dataset-sync/per-device-json-array-logs';
 

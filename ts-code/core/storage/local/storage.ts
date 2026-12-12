@@ -15,16 +15,16 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Storage, wrapStorageImplementation, NodesContainer, StorageGetter, ObjId, NodeEvent, LocalObjStatus } from '../../../lib-client/xsp-fs/common';
-import { makeObjExistsExc, makeObjNotFoundExc } from '../../../lib-client/xsp-fs/exceptions';
+import { Storage, wrapStorageImplementation, NodesContainer, StorageGetter, ObjId, NodeEvent, LocalObjStatus } from '../../../lib-common/xsp-fs/common';
+import { makeObjExistsExc, makeObjNotFoundExc } from '../../../lib-common/xsp-fs/exceptions';
 import { secret_box as sbox } from 'ecma-nacl';
 import { base64urlSafe } from '../../../lib-common/buffer-utils';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { AsyncSBoxCryptor, Subscribe, ObjSource } from 'xsp-files';
 import { ObjFiles, LocalObj } from './obj-files';
 import { Broadcast } from '../../../lib-common/utils-for-observables';
 import { Observable } from 'rxjs';
-import { AsyncRNG } from '../../../lib-common/rng-def';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 
 type FolderEvent = web3n.files.FolderEvent;
 type FileEvent = web3n.files.FileEvent;

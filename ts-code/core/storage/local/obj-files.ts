@@ -15,15 +15,15 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ObjFolders } from '../../../lib-client/objs-on-disk/obj-folders';
-import { ObjOnDisk, GetBaseSegsOnDisk } from '../../../lib-client/objs-on-disk/obj-on-disk';
-import { LocalObjStatus, ObjId } from '../../../lib-client/xsp-fs/common';
+import { ObjFolders } from '../../../lib-common/objs-on-disk/obj-folders';
+import { ObjVersionOnDisk, GetBaseSegsOnDisk } from '../../../lib-common/objs-on-disk/obj-version-on-disk';
+import { LocalObjStatus, ObjId } from '../../../lib-common/xsp-fs/common';
 import { ObjSource, Subscribe } from 'xsp-files';
 import { NamedProcs } from '../../../lib-common/processes/synced';
 import { join } from 'path';
 import { GC } from './obj-files-gc';
 import { ObjStatus } from './obj-status';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { makeTimedCache } from "../../../lib-common/timed-cache";
 import { lastValueFrom } from 'rxjs';
 
@@ -105,7 +105,7 @@ Object.freeze(ObjFiles);
 
 export class LocalObj {
 
-	private readonly verObjs = makeTimedCache<number, ObjOnDisk>(60*1000);
+	private readonly verObjs = makeTimedCache<number, ObjVersionOnDisk>(60*1000);
 
 	private constructor(
 		public readonly objId: ObjId,
@@ -140,7 +140,7 @@ export class LocalObj {
 		let obj = this.verObjs.get(version);
 		if (obj) { return obj.getSrc(); }
 		const fPath = this.path(version);
-		obj = await ObjOnDisk.forExistingFile(this.objId, version, fPath, undefined, this.objSegsGetterFromDisk);
+		obj = await ObjVersionOnDisk.forExistingFile(this.objId, version, fPath, undefined, this.objSegsGetterFromDisk);
 		const src = obj.getSrc();
 		this.verObjs.set(version, obj);
 		return src;
@@ -150,7 +150,7 @@ export class LocalObj {
 		let obj = this.verObjs.get(ver);
 		if (!obj) {
 			const fPath = this.path(ver);
-			obj = await ObjOnDisk.forExistingFile(this.objId, ver, fPath, undefined, this.objSegsGetterFromDisk);
+			obj = await ObjVersionOnDisk.forExistingFile(this.objId, ver, fPath, undefined, this.objSegsGetterFromDisk);
 			this.verObjs.set(ver, obj);
 		}
 		return obj.readSegsOnlyFromDisk(ofs, len);
@@ -162,7 +162,7 @@ export class LocalObj {
 		}
 		const fPath = this.path(version);
 		// write$ process creates version file, and removes it when error happens
-		const { obj, write$ } = await ObjOnDisk.createFileForWriteOfNewVersion(
+		const { obj, write$ } = await ObjVersionOnDisk.createFileForWriteOfNewVersion(
 			this.objId, version, fPath, encSub, undefined, this.objSegsGetterFromDisk
 		);
 		try {

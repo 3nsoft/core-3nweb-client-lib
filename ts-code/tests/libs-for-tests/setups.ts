@@ -20,7 +20,7 @@ import { beforeAllWithTimeoutLog, afterAllCond } from "./jasmine-utils";
 import { callWithTimeout } from "../../lib-common/processes/timeout";
 import { ServicesRunner } from "./services-runner";
 import { assert } from "../../lib-common/assert";
-import { makeNetClient } from "../../lib-client/request-utils";
+import { makeNetClient } from "../../lib-common/service-clients/request-utils";
 import { listMsgs as listMsgsAPI } from '../../lib-common/service-api/asmail/retrieval';
 import { sleep } from "../../lib-common/processes/sleep";
 import { makeRequestFromNode } from "../../lib-common-on-node/request-from-node";

@@ -17,11 +17,12 @@
 
 import { MsgOnDisk } from "./msg-on-disk";
 import { makeTimedCache } from "../../../lib-common/timed-cache";
-import { ObjFolders } from "../../../lib-client/objs-on-disk/obj-folders";
+import { ObjFolders } from "../../../lib-common/objs-on-disk/obj-folders";
 import { MsgDownloader } from "./msg-downloader";
 import { MsgMeta } from "../../../lib-common/service-api/asmail/retrieval";
 import { NamedProcs } from "../../../lib-common/processes/synced";
-import { LogError } from "../../../lib-client/logging/log-to-file";
+import { LogError } from "../../../lib-common/log-to-file";
+import { ObjSource } from "xsp-files";
 
 export class CachedMessages {
 
@@ -63,10 +64,10 @@ export class CachedMessages {
 		return this.syncProc.startOrChain(msgId, () => this.folders.removeFolderOf(msgId));
 	}
 
-	addMsg(msgId: string, meta: MsgMeta): Promise<MsgOnDisk> {
+	addMsg(msgId: string, meta: MsgMeta, mainObj: ObjSource|undefined): Promise<MsgOnDisk> {
 		return this.syncProc.startOrChain(msgId, async () => {
 			const msgFolder = await this.folders.getFolderAccessFor(msgId, true);
-			const msg = await MsgOnDisk.createOnDisk(msgFolder!, msgId, meta, this.downloader);
+			const msg = await MsgOnDisk.createOnDisk(msgFolder!, msgId, meta, this.downloader, mainObj);
 			this.msgFiles.set(msgId, msg);
 			return msg;
 		});

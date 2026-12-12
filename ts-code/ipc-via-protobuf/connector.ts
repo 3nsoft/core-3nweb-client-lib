@@ -17,7 +17,7 @@
 
 import { Observer, SubjectLike, Subscribable, Unsubscribable } from "rxjs";
 import { ObjectReference, errBodyType, errToMsg, Value, valOfOptInt, toVal, valOfOpt } from "./protobuf-msg";
-import { ProtoType } from '../lib-client/protobuf-type';
+import { ProtoType } from '../lib-common/protobuf-type';
 import { ipc as pb } from '../protos/ipc.proto';
 
 export interface ClientSide {

@@ -22,20 +22,20 @@ export { Storages, FactoryOfFSs, reverseDomain } from './core/storage';
 export { SignIn, GenerateKey, CompleteInitWithoutCache } from './core/startup/sign-in';
 export { ASMail } from './core/asmail';
 
-export { wrapNetworkFns, ServiceLocatorMaker } from "./lib-client/networks";
-export { makeNetClient, NetClient } from "./lib-client/request-utils";
+export { wrapNetworkFns, ServiceLocatorMaker } from "./lib-common/service-clients/networks";
+export { makeNetClient, NetClient } from "./lib-common/service-clients/request-utils";
 
 export { appDirs } from './core/app-files';
 export { sysFolders } from "./core/storage/system-folders";
 
-export { DeviceFS } from './lib-client/local-files/device-fs';
+export { DeviceFS } from './lib-common/local-files/device-fs';
 
-export { makeLogger } from './lib-client/logging/log-to-file';
+export { makeLogger } from './lib-common/log-to-file';
 
 export const SYSTEM_DOMAIN = '3nweb.computer';
 
-export { checkServicesStartingFromSignup } from './lib-client/service-checks';
+export { checkServicesStartingFromSignup } from './lib-common/service-clients/service-checks';
 
-export { dohAt } from './lib-client/doh';
+export { dohAt } from './lib-common/service-clients/doh';
 
 Object.freeze(exports);

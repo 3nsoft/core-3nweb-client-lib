@@ -16,7 +16,7 @@
 */
 
 import * as fs from '../../../lib-common/async-fs-node';
-import { ObjOnDisk, ObjDownloader } from '../../../lib-client/objs-on-disk/obj-on-disk';
+import { ObjVersionOnDisk, ObjDownloader } from '../../../lib-common/objs-on-disk/obj-version-on-disk';
 import { SingleProc } from '../../../lib-common/processes/synced';
 import { MsgMeta } from '../../../lib-common/service-api/asmail/retrieval';
 import { errWithCause } from '../../../lib-common/exceptions/error';
@@ -53,7 +53,7 @@ export class MsgOnDisk {
 
 	private readonly syncProc = new SingleProc();
 
-	private readonly objs = new Map<string, ObjOnDisk>();
+	private readonly objs = new Map<string, ObjVersionOnDisk>();
 
 	private readonly objDownloader: ObjDownloader;
 
@@ -79,12 +79,18 @@ export class MsgOnDisk {
 	}
 
 	static async createOnDisk(
-		path: string, msgId: string, meta: MsgMeta, msgDownloader: MsgDownloader
+		path: string, msgId: string, meta: MsgMeta, msgDownloader: MsgDownloader, mainObj: ObjSource|undefined
 	): Promise<MsgOnDisk> {
 		const status = makeInitMsgStatus(msgId, meta);
 		const objIds = objIdsFromMeta(meta);
 		const msg = new MsgOnDisk(msgId, path, msgDownloader, status, objIds);
 		await writeJSON(path, META_FNAME, meta, true);
+		if (mainObj) {
+			await ObjVersionOnDisk.saveCompleteFile(msg.objFilePath(meta.extMeta.objIds[0]), mainObj);
+			if (meta.extMeta.objIds.length === 1) {
+				status.onDisk = true;
+			}
+		}
 		await writeJSON(path, STATUS_FNAME, status, true);
 		return msg;
 	}
@@ -97,7 +103,7 @@ export class MsgOnDisk {
 		return join(this.msgFolderPath, objId);
 	}
 
-	async getObjFile(objId: string): Promise<ObjOnDisk> {
+	async getObjFile(objId: string): Promise<ObjVersionOnDisk> {
 		let file = this.objs.get(objId);
 		if (file) {
 			return file;
@@ -111,8 +117,8 @@ export class MsgOnDisk {
 			throw errWithCause(exc, `Cannot stat message obj at ${path}`);
 		}));
 		file = (isOnDisk ?
-			await ObjOnDisk.forExistingFile(objId, 0, path, this.objDownloader) :
-			await ObjOnDisk.createFileForExistingVersion(objId, 0, path, this.objDownloader)
+			await ObjVersionOnDisk.forExistingFile(objId, 0, path, this.objDownloader) :
+			await ObjVersionOnDisk.createFileForExistingVersion(objId, 0, path, this.objDownloader)
 		);
 		this.objs[objId] = file;
 		return file;

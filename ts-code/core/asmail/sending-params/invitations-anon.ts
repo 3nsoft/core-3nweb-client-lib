@@ -15,8 +15,8 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ParamOnServer } from '../../../lib-client/asmail/service-config';
-import { AsyncRNG, stringOfB64Chars } from '../../../lib-common/rng-def';
+import { ParamOnServer } from '../../../lib-common/service-clients/asmail/service-config';
+import { AsyncRNG, stringOfB64Chars } from '../../../lib-common/crypto/rng-def';
 import { initSyncedFile, watchAndApplyChangesFromOtherDevices } from '../../../lib-common/dataset-sync/single-file';
 
 type WritableFS = web3n.files.WritableFS;

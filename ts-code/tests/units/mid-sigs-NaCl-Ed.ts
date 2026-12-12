@@ -20,12 +20,12 @@
 
 import { bytes as getRandom } from "../../lib-common-on-node/random-node";
 import { base64, utf8 } from "../../lib-common/buffer-utils";
-import { isLikeSignedLoad, keyToJson } from "../../lib-common/jwkeys";
+import { isLikeSignedLoad, keyToJson } from "../../lib-common/crypto/jwkeys";
 import { deepEqual } from '../libs-for-tests/json-equal';
-import { generateProviderKey, generateRootKey, IdProviderCertifier, makeIdProviderCertifier } from "../../lib-common/mailerid-sigs/id-provider";
-import { CertsChain, Keypair } from "../../lib-common/mailerid-sigs";
-import { generateSigningKeyPair, makeMailerIdSigner } from "../../lib-common/mailerid-sigs/user";
-import { verifyAssertion, verifyChainAndGetUserKey, verifyKeyCert, verifySignature } from "../../lib-common/mailerid-sigs/relying-party";
+import { generateProviderKey, generateRootKey, IdProviderCertifier, makeIdProviderCertifier } from "../../lib-common/crypto/mailerid-sigs/id-provider";
+import { CertsChain, Keypair } from "../../lib-common/crypto/mailerid-sigs";
+import { generateSigningKeyPair, makeMailerIdSigner } from "../../lib-common/crypto/mailerid-sigs/user";
+import { verifyAssertion, verifyChainAndGetUserKey, verifyKeyCert, verifySignature } from "../../lib-common/crypto/mailerid-sigs/relying-party";
 import { beforeAllWithTimeoutLog, itCond } from "../libs-for-tests/jasmine-utils";
 
 type JsonKey = web3n.keys.JsonKey;

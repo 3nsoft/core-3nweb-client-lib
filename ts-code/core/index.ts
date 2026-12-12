@@ -22,17 +22,17 @@ import { SignIn, GenerateKey, CompleteInitWithoutCache } from './startup/sign-in
 import { ASMail } from './asmail';
 import { errWithCause, stringifyErr } from '../lib-common/exceptions/error';
 import { copy as jsonCopy } from '../lib-common/json-utils';
-import { Logger, makeLogger } from '../lib-client/logging/log-to-file';
-import { NetClient } from '../lib-client/request-utils';
+import { Logger, makeLogger } from '../lib-common/log-to-file';
+import { NetClient } from '../lib-common/service-clients/request-utils';
 import { AppDirs, appDirs } from './app-files';
-import { ServiceLocatorMaker } from '../lib-client/networks';
+import { ServiceLocatorMaker } from '../lib-common/service-clients/networks';
 import { makeKeyrings } from './keyring';
 import { ASMAIL_APP_NAME, KEYRINGS_APP_NAME, MAILERID_APP_NAME } from './storage/common/constants';
 import { ConfigOfASMailServer } from './asmail/config';
 import { defer, Deferred } from '../lib-common/processes/deferred';
 
 import type { makeCryptor } from 'ecma-nacl-cryptors';
-import { AsyncRNG } from '../lib-common/rng-def';
+import { AsyncRNG } from '../lib-common/crypto/rng-def';
 export type { makeCryptor } from 'ecma-nacl-cryptors';
 
 

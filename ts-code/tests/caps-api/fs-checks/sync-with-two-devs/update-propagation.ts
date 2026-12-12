@@ -45,6 +45,7 @@ it.func = async function({ dev1FS, dev2FS }) {
 	let fs2 = dev2FS();
 
 	const evAtDev2 = observeFolderForOneEvent<RemoteChangeEvent>(fs2);
+
 	let status = await fs2.v!.sync!.status('');
 	expect(status.state).withContext(`from setup`).toBe('synced');
 
@@ -159,6 +160,7 @@ it.func = async function({ dev1FS, dev2FS }) {
 	await fs1.v!.sync!.upload('');
 
 	const folderEv = await folderEventAt2;
+
 	expect(folderEv.type).toBe('remote-change');
 	expect(deepEqual(folderEv.syncStatus, await fs2.v!.sync!.status(''))).toBeTrue();
 
@@ -183,8 +185,14 @@ it.func = async function({ dev1FS, dev2FS }) {
 	expect(await fs2.readTxtFile(file)).toBe(await fs1.readTxtFile(file));
 
 	let fileEventAt2 = observeFileForOneEvent<RemoteChangeEvent>(fs2, file);
+
 	await fs1.writeBytes(file, await randomBytes(88000000));
+
+	// console.log(`\nDEBUG: uploading 88MB to localhost, ...`); const start = Date.now();
+
 	await fs1.v!.sync!.upload(file);
+
+	// console.log(`\nDEBUG: ... upload completed in ${Date.now() - start} milliseconds`);
 
 	let fileEv = await fileEventAt2;
 	expect(fileEv.type).toBe('remote-change');
@@ -192,7 +200,6 @@ it.func = async function({ dev1FS, dev2FS }) {
 		fileEv.syncStatus,
 		omit(await fs2.v!.sync!.status(file), 'existsInSyncedParent', 'uploading')
 	)).toBeTrue();
-
 	expect(await fs2.v!.sync!.isRemoteVersionOnDisk(file, fileEv.newRemoteVersion)).toBe('none');
 
 	let events = collectFileDownloadEvents(fs2, file);
@@ -200,10 +207,8 @@ it.func = async function({ dev1FS, dev2FS }) {
 	expect(await fs2.v!.sync!.isRemoteVersionOnDisk(file, fileEv.newRemoteVersion)).toBe('partial');
 	expect(startedDownload).toBeDefined();
 	expect((await events.startEvent).downloadTaskId).toBe(startedDownload!.downloadTaskId);
-
 	expect((await events.doneEvent).downloadTaskId).toBe(startedDownload!.downloadTaskId);
 	expect(events.progressEvents.length).toBeGreaterThan(0);
-
 	expect(await fs2.v!.sync!.isRemoteVersionOnDisk(file, fileEv.newRemoteVersion)).toBe('complete');
 	expect(bytesEqual(
 		(await fs2.v!.readBytes(file, undefined, undefined, { remoteVersion: fileEv.newRemoteVersion })).bytes!,
@@ -213,6 +218,7 @@ it.func = async function({ dev1FS, dev2FS }) {
 	// case 3: reading remote version of file without adopting it and without explicit download
 
 	fileEventAt2 = observeFileForOneEvent<RemoteChangeEvent>(fs2, file);
+
 	await fs1.writeBytes(file, await randomBytes(770000));
 	await fs1.v!.sync!.upload(file);
 	fileEv = await fileEventAt2;
@@ -233,7 +239,7 @@ it.func = async function({ dev1FS, dev2FS }) {
 	).toBe('complete');
 
 };
-it.timeout = 30000;
+it.timeout = 60000;
 specs.its.push(it);
 
 it = {

@@ -18,7 +18,7 @@
 import { SingleProc } from '../../../../../../lib-common/processes/synced';
 import { MsgKeyInfo, MsgKeyRole } from '../../../../../keyring';
 import { base64 } from '../../../../../../lib-common/buffer-utils';
-import { LogError } from '../../../../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../../../../lib-common/log-to-file';
 import { makeRecentChangesLogs } from '../../../../../../lib-common/dataset-sync/per-device-json-array-logs';
 
 type WritableFS = web3n.files.WritableFS;

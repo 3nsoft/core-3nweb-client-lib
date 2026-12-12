@@ -15,14 +15,14 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { StorageOwner as StorageOwnerClient } from './lib-client/3nstorage/storage-owner';
-import { MailRecipient as MailRecipientClient } from './lib-client/asmail/recipient';
-import { MailSender as MailSenderClient } from './lib-client/asmail/sender';
-import { MailerIdProvisioner as MailerIdProvisionerClient } from './lib-client/mailer-id/provisioner';
-import * as signupClientFuncs from './lib-client/3nweb-signup';
+import { StorageOwner as StorageOwnerClient } from './lib-common/service-clients/3nstorage/storage-owner';
+import { MailRecipient as MailRecipientClient } from './lib-common/service-clients/asmail/recipient';
+import { MailSender as MailSenderClient } from './lib-common/service-clients/asmail/sender';
+import { MailerIdProvisioner as MailerIdProvisionerClient } from './lib-common/service-clients/mailer-id/provisioner';
+import * as signupClientFuncs from './lib-common/service-clients/3nweb-signup';
 import * as signupApi from './lib-common/user-admin-api/signup';
-import * as srvLocFuncs from './lib-client/service-locator';
-import { type MailerIdSigner as MidSigner } from './lib-common/mailerid-sigs/user';
+import * as srvLocFuncs from './lib-common/service-clients/service-locator';
+import { type MailerIdSigner as MidSigner } from './lib-common/crypto/mailerid-sigs/user';
 
 
 export type StorageOwner = StorageOwnerClient;

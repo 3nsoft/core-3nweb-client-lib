@@ -15,23 +15,22 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { IGetMailerIdSigner } from '../../../lib-client/user-with-mid-session';
-import { SyncedStorage, wrapSyncStorageImplementation,  NodesContainer, wrapStorageImplementation, Storage as IStorage, StorageGetter, ObjId, NodeEvent, SyncedObjStatus, DownloadEventSink } from '../../../lib-client/xsp-fs/common';
-import { makeObjNotFoundExc, makeObjExistsExc, StorageException } from '../../../lib-client/xsp-fs/exceptions';
-import { StorageOwner as RemoteStorage } from '../../../lib-client/3nstorage/storage-owner';
-import { ScryptGenParams } from '../../../lib-client/key-derivation';
+import { IGetMailerIdSigner } from '../../../lib-common/service-clients/user-with-mid-session';
+import { SyncedStorage, wrapSyncStorageImplementation,  NodesContainer, wrapStorageImplementation, Storage as IStorage, StorageGetter, ObjId, NodeEvent, SyncedObjStatus, DownloadEventSink } from '../../../lib-common/xsp-fs/common';
+import { makeObjNotFoundExc, makeObjExistsExc, StorageException } from '../../../lib-common/xsp-fs/exceptions';
+import { StorageOwner as RemoteStorage } from '../../../lib-common/service-clients/3nstorage/storage-owner';
+import { ScryptGenParams } from '../../../lib-common/crypto/key-derivation';
 import { ObjFiles, SyncedObj } from './obj-files';
 import { base64urlSafe } from '../../../lib-common/buffer-utils';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { AsyncSBoxCryptor, NONCE_LENGTH, Subscribe, ObjSource } from 'xsp-files';
 import { RemoteEvents } from './remote-events';
 import { UpSyncer } from './upsyncer';
-import { NetClient } from '../../../lib-client/request-utils';
+import { NetClient } from '../../../lib-common/service-clients/request-utils';
 import { lastValueFrom, Observable } from 'rxjs';
 import { Broadcast } from '../../../lib-common/utils-for-observables';
-import { UploadHeaderChange } from '../../../lib-client/xsp-fs/common';
-import { AsyncRNG } from '../../../lib-common/rng-def';
-import { startPeriodicConditionalTriggerProc } from '../../../lib-common/processes/periodic-trigger';
+import { UploadHeaderChange } from '../../../lib-common/xsp-fs/common';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 
 type FolderEvent = web3n.files.FolderEvent;
 type FileEvent = web3n.files.FileEvent;
@@ -39,7 +38,7 @@ type SyncStatus = web3n.files.SyncStatus;
 type OptionsToAdopteRemote = web3n.files.OptionsToAdopteRemote;
 type UploadEvent = web3n.files.UploadEvent;
 
-const CONNECTION_CHECK_WAIT_SECS = 15;
+const PING_PERIOD_SECS = 15;
 
 
 export class SyncedStore implements SyncedStorage {
@@ -50,7 +49,6 @@ export class SyncedStore implements SyncedStorage {
 	private readonly remoteEvents: RemoteEvents;
 	private readonly uploader: UpSyncer;
 	private readonly events = new Broadcast<NodeEvent>();
-	private stopConnectionCheckingProc: (() => void)|undefined = undefined;
 
 	private constructor(
 		private readonly files: ObjFiles,
@@ -61,7 +59,7 @@ export class SyncedStore implements SyncedStorage {
 		public readonly logError: LogError
 	) {
 		this.remoteEvents = new RemoteEvents(
-			this.remoteStorage, this.files, this.broadcastNodeEvent.bind(this), this.logError
+			this.remoteStorage, this.files, this.broadcastNodeEvent.bind(this), PING_PERIOD_SECS*1000, this.logError
 		);
 		this.uploader = new UpSyncer(this.remoteStorage, this.logError);
 		Object.seal(this);
@@ -80,7 +78,6 @@ export class SyncedStore implements SyncedStorage {
 			syncedStore: wrapSyncStorageImplementation(s),
 			startObjProcs: () => {
 				s.remoteEvents.resumeNetworkActivity();
-				s.startConnectionCheckingProc();
 			}
 		};
 	}
@@ -103,7 +100,6 @@ export class SyncedStore implements SyncedStorage {
 				setMid(getSigner);
 				s.uploader.start();
 				s.remoteEvents.resumeNetworkActivity();
-				s.startConnectionCheckingProc();
 			}
 		};
 	}
@@ -284,7 +280,6 @@ export class SyncedStore implements SyncedStorage {
 
 	async close(): Promise<void> {
 		try {
-			this.stopConnectionCheckingProc?.();
 			await this.uploader.stop();
 			this.events.done();
 			await this.remoteEvents.close();
@@ -295,7 +290,7 @@ export class SyncedStore implements SyncedStorage {
 	}
 
 	suspendNetworkActivity(): void {
-		this.remoteEvents.stopNetworkActivity();
+		this.remoteEvents.suspendNetworkActivity();
 	}
 
 	resumeNetworkActivity(): void {
@@ -308,17 +303,6 @@ export class SyncedStore implements SyncedStorage {
 
 	whenConnected(): Promise<void> {
 		return this.remoteStorage.connectedState.whenStateIsSet();
-	}
-
-	private startConnectionCheckingProc(): void {
-		if (this.stopConnectionCheckingProc) {
-			this.stopConnectionCheckingProc();
-		}
-		this.stopConnectionCheckingProc = startPeriodicConditionalTriggerProc(
-			() => !this.remoteStorage.connectedState.isSet(),
-			() => this.remoteEvents.resumeNetworkActivity(),
-			CONNECTION_CHECK_WAIT_SECS
-		);
 	}
 
 }

@@ -15,11 +15,11 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ParamOnServer } from '../../../lib-client/asmail/service-config';
+import { ParamOnServer } from '../../../lib-common/service-clients/asmail/service-config';
 import { initSyncedFile, watchAndApplyChangesFromOtherDevices } from '../../../lib-common/dataset-sync/single-file';
 import { ConnectException } from '../../../lib-common/exceptions/http';
-import { getKeyCert, getPubKey } from '../../../lib-common/jwkeys';
-import { AsyncRNG } from '../../../lib-common/rng-def';
+import { getKeyCert, getPubKey } from '../../../lib-common/crypto/jwkeys';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 import { GetSigner } from '../../id-manager';
 import { generateKeyPair, JWKeyPair, MsgKeyRole } from '../common';
 

@@ -67,8 +67,16 @@ interface EventEndEnvelope {
 	err?: any;
 }
 
+export interface UtilEnvelope {
+	type: 'util';
+	event: {
+		type: 'dropped-events';
+		count: number;
+	};
+}
+
 export type Envelope = RequestEnvelope<any> | ReplyEnvelope<any> |
-	EventEnvelope<any> | EventEndEnvelope;
+	EventEnvelope<any> | EventEndEnvelope | UtilEnvelope;
 	
 interface EventException extends web3n.RuntimeException {
 	type: 'events';
@@ -116,6 +124,11 @@ export interface RequestingClient extends Closable {
 	makeRequest<T>(
 		reqName: string, req: any, notifyCallback?: (progress: any) => void
 	): Promise<T>;
+
+	/**
+	 * This returns a promise, resolvable to a ping reply that other side sends back.
+	 */
+	pingServiceSide(): Promise<void>;
 
 }
 
@@ -243,7 +256,6 @@ abstract class MessageHandler {
 	private onEndCBs: ((err?: any) => void)[]|undefined = undefined;
 
 	protected constructor(
-		public channel: string|undefined,
 		public rawDuplex: RawDuplex<Envelope>
 	) {
 		this.detachFromComm = this.rawDuplex.subscribe({
@@ -297,13 +309,12 @@ class RequestingSide extends MessageHandler implements RequestingClient {
 	private counter = 0;
 	private replyDeferreds = new Map<number, Deferred>();
 	
-	constructor(channel: string|undefined, comm: RawDuplex<Envelope>) {
-		super(channel, comm);
+	constructor(comm: RawDuplex<Envelope>) {
+		super(comm);
 	}
 	
 	protected handleMsg(env: Envelope): void {
 		if (!env || (env.type !== 'reply')) { return; }
-		if (this.channel && !env.reqName.startsWith(this.channel)) { return; }
 		const deferredReply = this.replyDeferreds.get(env.reqCount);
 		if (!deferredReply) { return; }
 		if (env.isInProgress) {
@@ -341,7 +352,7 @@ class RequestingSide extends MessageHandler implements RequestingClient {
 	): Promise<T> {
 		if (!this.rawDuplex) {
 			throw makeEventException({
-				channel: this.channel,
+				channel: 'request',
 				duplexDisconnected: true,
 				request: name
 			});
@@ -350,14 +361,11 @@ class RequestingSide extends MessageHandler implements RequestingClient {
 		if (this.counter === Number.MAX_SAFE_INTEGER) {
 			this.counter = Number.MIN_SAFE_INTEGER;
 		}
-		if (this.channel) {
-			name = `${this.channel}/${name}`;
-		}
 		const envelope: RequestEnvelope<any> = {
 			type: 'request',
 			name,
 			count: this.counter,
-			req: req
+			req
 		};
 		const promise = new Promise<T>((resolve, reject) => {
 			const deferredReply: Deferred = {
@@ -370,9 +378,14 @@ class RequestingSide extends MessageHandler implements RequestingClient {
 		return promise;
 	}
 
+	async pingServiceSide(): Promise<void> {
+		await this.makeRequest(PING_REQ_NAME, undefined);
+	}
+
 	wrap(): RequestingClient {
 		const w: RequestingClient = {
 			makeRequest: this.makeRequest.bind(this),
+			pingServiceSide: this.pingServiceSide.bind(this),
 			close: this.close.bind(this),
 			on: this.on.bind(this)
 		};
@@ -383,22 +396,20 @@ class RequestingSide extends MessageHandler implements RequestingClient {
 Object.freeze(RequestingSide.prototype);
 Object.freeze(RequestingSide);
 
-export function makeRequestingClient(channel: string|undefined,
-		comm: RawDuplex<Envelope>): RequestingClient {
-	return (new RequestingSide(channel, comm)).wrap();
+export function makeRequestingClient(comm: RawDuplex<Envelope>): RequestingClient {
+	return (new RequestingSide(comm)).wrap();
 }
 
 class ReplyingSide extends MessageHandler implements RequestServer {
 
 	private requestHandlers = new Map<string, RequestHandler<any, any>>();
 
-	constructor(channel: string|undefined, comm: RawDuplex<Envelope>) {
-		super(channel, comm);
+	constructor(comm: RawDuplex<Envelope>) {
+		super(comm);
 	}
 	
 	protected async handleMsg(req: Envelope): Promise<void> {
 		if (!req || (req.type !== 'request')) { return; }
-		if (this.channel && !req.name.startsWith(this.channel)) { return; }
 		const handler = this.requestHandlers.get(req.name);
 		let reply: ReplyEnvelope<any>;
 		if (handler) {
@@ -470,9 +481,6 @@ class ReplyingSide extends MessageHandler implements RequestServer {
 		if (typeof handler !== 'function') {
 			throw new Error(`Given handler for request ${reqName} is not a function`);
 		}
-		if (this.channel) {
-			reqName = `${this.channel}/${reqName}`;
-		}
 		const existingHandler = this.requestHandlers.get(reqName);
 		if (existingHandler) {
 			throw new Error(`Handler is already set for request ${reqName}`);
@@ -494,10 +502,8 @@ class ReplyingSide extends MessageHandler implements RequestServer {
 Object.freeze(ReplyingSide.prototype);
 Object.freeze(ReplyingSide);
 
-export function makeRequestServer(
-	channel: string|undefined, comm: RawDuplex<Envelope>
-): RequestServer {
-	return (new ReplyingSide(channel, comm)).wrap();
+export function makeRequestServer(comm: RawDuplex<Envelope>): RequestServer {
+	return (new ReplyingSide(comm)).wrap();
 }
 
 type SubscriptionHandler = (eventChannel: string) => Promise<void>;
@@ -510,16 +516,18 @@ type GroupInfo = {
 
 const SUBSCRIBE_REQ_NAME = 'subscribe';
 const UNSUBSCRIBE_REQ_NAME = 'unsubscribe';
+const PING_REQ_NAME = 'ping';
 
 class EventsSendingSide extends ReplyingSide {
 	
 	private subscriptionGroups: GroupInfo[] = [];
 	private subscribedEvents = new Set<string>();
 
-	constructor(channel: string|undefined, comm: RawDuplex<Envelope>) {
-		super(channel, comm);
+	constructor(comm: RawDuplex<Envelope>) {
+		super(comm);
 		this.addHandler(SUBSCRIBE_REQ_NAME, this.handleSubscribe.bind(this));
 		this.addHandler(UNSUBSCRIBE_REQ_NAME, this.handleUnsubscribe.bind(this));
+		this.addHandler(PING_REQ_NAME, this.handlePing.bind(this));
 	}
 
 	private findGroup(eventChannel: string): GroupInfo|undefined {
@@ -534,7 +542,7 @@ class EventsSendingSide extends ReplyingSide {
 		const gr = this.findGroup(event);
 		if (!gr) {
 			throw makeEventException({
-				channel: this.channel,
+				channel: 'request',
 				unknownEvent: true,
 				event,
 				message: `Events' channel ${event} is not found in handling subscribe`
@@ -549,7 +557,7 @@ class EventsSendingSide extends ReplyingSide {
 		const gr = this.findGroup(event);
 		if (!gr) {
 			throw makeEventException({
-				channel: this.channel,
+				channel: 'request',
 				unknownEvent: true,
 				event,
 				message: `Events' channel ${event} is not found in handling unsubscribe`
@@ -560,6 +568,8 @@ class EventsSendingSide extends ReplyingSide {
 			gr.unsubscribe(event);
 		}
 	}
+
+	private handlePing(): void {}
 
 	addEventGroup(
 		group: string,
@@ -580,9 +590,6 @@ class EventsSendingSide extends ReplyingSide {
 	sendEvent<T>(channel: string, event: T): void {
 		if (!this.rawDuplex) { return; }
 		if (!this.subscribedEvents.has(channel)) { return; }
-		if (this.channel) {
-			channel = `${this.channel}/${channel}`;
-		}
 		const eventEnv: EventEnvelope<T> = {
 			type: 'event',
 			channel,
@@ -594,9 +601,6 @@ class EventsSendingSide extends ReplyingSide {
 	endEvent(channel: string, err?: any): void {
 		if (!this.subscribedEvents.has(channel)) { return; }
 		this.subscribedEvents.delete(channel);
-		if (this.channel) {
-			channel = `${this.channel}/${channel}`;
-		}
 		const eventEnv: EventEndEnvelope = {
 			type: 'event-end',
 			channel,
@@ -632,7 +636,7 @@ Object.freeze(EventsSendingSide);
 export function makeEventfulServer(
 	channel: string|undefined, comm: RawDuplex<Envelope>
 ): EventfulServer {
-	return (new EventsSendingSide(channel, comm)).wrap();
+	return (new EventsSendingSide(comm)).wrap();
 }
 
 
@@ -683,8 +687,8 @@ class EventsReceivingSide extends RequestingSide implements SubscribingClient {
 
 	private channels: IpcEventChannels;
 	
-	constructor(channel: string|undefined, comm: RawDuplex<Envelope>) {
-		super(channel, comm);
+	constructor(comm: RawDuplex<Envelope>) {
+		super(comm);
 		this.channels = new IpcEventChannels(
 			ipcChannel => this.makeRequest<void>(SUBSCRIBE_REQ_NAME, ipcChannel),
 			ipcChannel => this.makeRequest<void>(UNSUBSCRIBE_REQ_NAME, ipcChannel).catch(_ => {})
@@ -702,7 +706,6 @@ class EventsReceivingSide extends RequestingSide implements SubscribingClient {
 	}
 
 	private handleEvent(env: EventEnvelope<any>): void {
-		if (this.channel && !env.channel.startsWith(this.channel)) { return; }
 		const listeners = this.listeners.get(env.channel);
 		if (!listeners) { return; }
 		let detachCalls: (() => void)[]|undefined = undefined;
@@ -724,7 +727,6 @@ class EventsReceivingSide extends RequestingSide implements SubscribingClient {
 	}
 
 	private handleEventEnd(env: EventEndEnvelope): void {
-		if (this.channel && !env.channel.startsWith(this.channel)) { return; }
 		this.completeEvent(env.channel);
 	}
 
@@ -774,22 +776,21 @@ class EventsReceivingSide extends RequestingSide implements SubscribingClient {
 		if (!observer.next && !observer.complete && !observer.error) {
 			throw new Error(`Given observer has no methods for events/notifications`);
 		}
-		const ipcChannel = this.channel ? `${this.channel}/${channel}` : channel;
 		const detach = (): void => {
-			this.listeners.remove(ipcChannel, listener);
-			if (!this.listeners.get(ipcChannel)) {
-				this.channels.unsubscribeFrom(ipcChannel);
+			this.listeners.remove(channel, listener);
+			if (!this.listeners.get(channel)) {
+				this.channels.unsubscribeFrom(channel);
 			}
 		}
 		const listener = new EventListener<T>(channel, observer, detach);
-		this.channels.subscribeTo(ipcChannel).then(
-			() => this.listeners.add(ipcChannel, listener),
+		this.channels.subscribeTo(channel).then(
+			() => this.listeners.add(channel, listener),
 			err => {
 				if (observer.error) {
 					observer.error(makeEventException({
 						cause: err,
 						failToSubscribe: true,
-						channel: ipcChannel
+						channel
 					}));
 				} else {
 					observer.complete?.();
@@ -803,6 +804,7 @@ class EventsReceivingSide extends RequestingSide implements SubscribingClient {
 		const reqClient = super.wrap();
 		const w: SubscribingClient = {
 			makeRequest: reqClient.makeRequest,
+			pingServiceSide: reqClient.pingServiceSide,
 			close: reqClient.close,
 			on: reqClient.on,
 			subscribe: this.subscribe.bind(this)
@@ -857,10 +859,8 @@ class IpcEventChannels {
 Object.freeze(IpcEventChannels.prototype);
 Object.freeze(IpcEventChannels);
 
-export function makeSubscribingClient(
-	channel: string|undefined, comm: RawDuplex<Envelope>
-): SubscribingClient {
-	return (new EventsReceivingSide(channel, comm)).wrap();
+export function makeSubscribingClient(comm: RawDuplex<Envelope>): SubscribingClient {
+	return (new EventsReceivingSide(comm)).wrap();
 }
 
 export class MultiObserverWrap<T> {

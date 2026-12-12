@@ -15,9 +15,9 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ScryptGenParams, deriveMidKeyPair, deriveStorageSKey } from '../../lib-client/key-derivation';
+import { ScryptGenParams, deriveMidKeyPair, deriveStorageSKey } from '../../lib-common/crypto/key-derivation';
 import type { GetUsersOnDisk } from '../app-files';
-import { LogError } from '../../lib-client/logging/log-to-file';
+import { LogError } from '../../lib-common/log-to-file';
 import { ErrorWithCause, errWithCause } from '../../lib-common/exceptions/error';
 import type { Cryptor } from 'ecma-nacl-cryptors';
 import { areAddressesEqual } from '../../lib-common/canonical-address';

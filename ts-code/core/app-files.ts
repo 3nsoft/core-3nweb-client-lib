@@ -15,7 +15,7 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { DeviceFS } from '../lib-client/local-files/device-fs';
+import { DeviceFS } from '../lib-common/local-files/device-fs';
 import { stat, mkdir } from '../lib-common/async-fs-node';
 import { utf8, base64urlSafe } from '../lib-common/buffer-utils';
 import { FileException } from '../lib-common/exceptions/file';

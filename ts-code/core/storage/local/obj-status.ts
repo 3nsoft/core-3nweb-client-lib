@@ -15,13 +15,13 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { LocalObjStatus, ObjId } from '../../../lib-client/xsp-fs/common';
+import { LocalObjStatus, ObjId } from '../../../lib-common/xsp-fs/common';
 import { join } from 'path';
-import { makeStorageException } from '../../../lib-client/xsp-fs/exceptions';
+import { makeStorageException } from '../../../lib-common/xsp-fs/exceptions';
 import { addArchived } from '../common/obj-info-file';
 import { JSONSavingProc } from '../common/json-saving';
 import { nonGarbageVersionsIn, readJSONInfoFileIn, rmArchVersionFrom, rmCurrentVersionIn, setCurrentVersionIn, VersionsInfo } from '../common/obj-info-file';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { assert } from '../../../lib-common/assert';
 
 export interface ObjStatusInfo {

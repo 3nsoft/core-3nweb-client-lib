@@ -19,7 +19,7 @@ import { makeIPCException, EnvelopeBody } from './connector';
 import { recursiveErrJSONify, stringifyErr } from '../lib-common/exceptions/error';
 import { toBuffer, utf8 } from '../lib-common/buffer-utils';
 import { common as pb } from '../protos/common.proto';
-import { ProtoType } from '../lib-client/protobuf-type';
+import { ProtoType } from '../lib-common/protobuf-type';
 
 type RuntimeException = web3n.RuntimeException;
 

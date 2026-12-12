@@ -15,7 +15,7 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { FolderInJSON } from '../../../lib-client/xsp-fs/common';
+import { FolderInJSON } from '../../../lib-common/xsp-fs/common';
 
 type JsonKeyShort = web3n.keys.JsonKeyShort;
 type PKeyCertChain = web3n.keys.PKeyCertChain;

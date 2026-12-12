@@ -17,20 +17,20 @@
 
 import { makePeersKeyring } from './peer-keys';
 import { ASMailKeyPair, JWKeyPair, MsgKeyRole, generateKeyPair, msgKeyPackSizeFor } from './common';
-import { makeEncryptor, makeDecryptor } from '../../lib-common/async-cryptor-wrap';
+import { makeEncryptor, makeDecryptor } from '../../lib-common/crypto/async-cryptor-wrap';
 import { NONCE_LENGTH, AsyncSBoxCryptor } from 'xsp-files';
 import { OpenedMsg } from '../asmail/msg/opener';
 import { areAddressesEqual, toCanonicalAddress } from '../../lib-common/canonical-address';
 import { ResourcesForSending } from '../asmail/delivery/common';
 import { ResourcesForReceiving } from '../asmail/inbox';
 import * as delivApi from '../../lib-common/service-api/asmail/delivery';
-import { cryptoWorkLabels } from '../../lib-client/cryptor-work-labels';
+import { cryptoWorkLabels } from '../../lib-common/crypto/cryptor-work-labels';
 import { makeHolderOfPublishedIntroKey } from './introductory-keys/published-intro-key';
 import { GetSigner } from '../id-manager';
-import { ParamOnServer } from '../../lib-client/asmail/service-config';
-import { Logger } from '../../lib-client/logging/log-to-file';
-import { AsyncRNG } from '../../lib-common/rng-def';
-import { getOrMakeDirOnInit } from '../../lib-client/fs-utils/fs-sync-utils';
+import { ParamOnServer } from '../../lib-common/service-clients/asmail/service-config';
+import { Logger } from '../../lib-common/log-to-file';
+import { AsyncRNG } from '../../lib-common/crypto/rng-def';
+import { getOrMakeDirOnInit } from '../../lib-common/fs-utils/fs-sync-utils';
 import { box } from 'ecma-nacl';
 import { base64 } from '../../lib-common/buffer-utils';
 

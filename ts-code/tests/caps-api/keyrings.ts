@@ -18,7 +18,7 @@
 import { itCond } from '../libs-for-tests/jasmine-utils';
 import { setupWithUsers } from '../libs-for-tests/setups';
 import { assert } from '../../lib-common/assert';
-import { getPrincipalAddress, getPubKey } from '../../lib-common/jwkeys';
+import { getPrincipalAddress, getPubKey } from '../../lib-common/crypto/jwkeys';
 import { areAddressesEqual } from '../../lib-common/canonical-address';
 import { deepEqual } from '../../lib-common/json-utils';
 

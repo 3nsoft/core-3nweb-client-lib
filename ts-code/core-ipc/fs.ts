@@ -16,7 +16,7 @@
 */
 
 import { ObjectReference, boolValType, strArrValType, objRefType, fixInt, fixArray, Value, valOfOpt, toOptVal, toVal, valOfOptInt, valOf, packInt, unpackInt, decodeFromUtf8, encodeToUtf8, intValOf, methodPathFor } from "../ipc-via-protobuf/protobuf-msg";
-import { ProtoType } from '../lib-client/protobuf-type';
+import { ProtoType } from '../lib-common/protobuf-type';
 import { fs as pb } from '../protos/fs.proto';
 import { checkRefObjTypeIs, ExposedFn, ExposedObj, EnvelopeBody, makeIPCException, Caller, CoreSideServices } from "../ipc-via-protobuf/connector";
 import { packStats, unpackStats, packXAttrValue, unpackXAttrValue, exposeFileService, FileMsg, makeFileCaller, packJSON, unpackJSON, fileMsgType, unpackEvent, packEvent } from "./file";

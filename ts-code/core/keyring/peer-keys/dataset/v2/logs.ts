@@ -15,7 +15,7 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { LogError } from "../../../../../lib-client/logging/log-to-file";
+import { LogError } from "../../../../../lib-common/log-to-file";
 import { base64 } from "../../../../../lib-common/buffer-utils";
 import { makeRecentChangesLogs } from "../../../../../lib-common/dataset-sync/per-device-json-array-logs";
 import { SingleProc } from "../../../../../lib-common/processes/synced";

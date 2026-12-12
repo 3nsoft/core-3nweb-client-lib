@@ -17,7 +17,7 @@
 
 import * as https from 'https';
 import * as http from 'http';
-import { formHttpsReqOpts, processRequest, RequestFn } from '../lib-client/request-utils';
+import { formHttpsReqOpts, processRequest, RequestFn } from '../lib-common/service-clients/request-utils';
 
 // XXX
 //  we need a request that uses http2, connected to some host:port, relying on downstream

@@ -17,13 +17,13 @@
 
 import { base64 } from '../../../lib-common/buffer-utils';
 import { MailSender, SessionInfo, FirstSaveReqOpts, FollowingSaveReqOpts }
-	from '../../../lib-client/asmail/sender';
+	from '../../../lib-common/service-clients/asmail/sender';
 import { MsgPacker, PackJSON } from '../msg/packer';
 import { SingleProc } from '../../../lib-common/processes/synced';
 import { checkAndExtractPKey } from '../key-verification';
 import { Msg } from './msg';
 import { AsyncSBoxCryptor, ObjSource } from 'xsp-files';
-import { Encryptor } from '../../../lib-common/async-cryptor-wrap';
+import { Encryptor } from '../../../lib-common/crypto/async-cryptor-wrap';
 import { makeDeliveryException } from './common';
 
 type JsonKey = web3n.keys.JsonKey;

@@ -15,12 +15,12 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ObjId, SyncedObjStatus } from '../../../lib-client/xsp-fs/common';
+import { ObjId, SyncedObjStatus } from '../../../lib-common/xsp-fs/common';
 import { join } from 'path';
-import { makeFSSyncException, makeStorageException } from '../../../lib-client/xsp-fs/exceptions';
+import { makeFSSyncException, makeStorageException } from '../../../lib-common/xsp-fs/exceptions';
 import { JSONSavingProc } from '../common/json-saving';
 import { addArchived, addBaseToDiffLinkInVersInfo, addWithBasesTo, isEmptyVersions, isVersionIn, NonGarbageVersions, nonGarbageVersionsIn, readJSONInfoFileIn, rmArchVersionFrom, rmCurrentVersionIn, rmNonArchVersionsIn, setCurrentVersionIn, VersionsInfo } from '../common/obj-info-file';
-import { LogError } from '../../../lib-client/logging/log-to-file';
+import { LogError } from '../../../lib-common/log-to-file';
 import { assert } from '../../../lib-common/assert';
 import { DiffInfo, ObjStatus as RemoteObjStatus } from '../../../lib-common/service-api/3nstorage/owner';
 import { FiniteChunk } from '../../../lib-common/objs-on-disk/file-layout';

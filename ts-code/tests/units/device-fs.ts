@@ -16,7 +16,7 @@
 */
 
 import { itCond, beforeAllWithTimeoutLog, afterAllCond, afterEachCond } from '../libs-for-tests/jasmine-utils';
-import { DeviceFS } from '../../lib-client/local-files/device-fs';
+import { DeviceFS } from '../../lib-common/local-files/device-fs';
 import { rmDirWithContent, mkdir, rmdir } from '../../lib-common/async-fs-node';
 import { join } from 'path';
 import { loadSpecs } from '../libs-for-tests/spec-module';

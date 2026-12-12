@@ -17,28 +17,28 @@
 
 import { GetSigner } from '../id-manager';
 import { GenerateKey, makeKeyGenProgressCB } from '../startup/sign-in';
-import { SyncedStorage, Storage, StorageGetter } from '../../lib-client/xsp-fs/common';
-import { XspFS as xspFS } from '../../lib-client/xsp-fs/fs';
+import { SyncedStorage, Storage, StorageGetter } from '../../lib-common/xsp-fs/common';
+import { XspFS as xspFS } from '../../lib-common/xsp-fs/fs';
 import { SyncedStore } from './synced/storage';
 import { LocalStorage } from './local/storage';
-import { ServiceLocator } from '../../lib-client/networks';
-import { deriveStorageSKey, ScryptGenParams } from '../../lib-client/key-derivation';
+import { ServiceLocator } from '../../lib-common/service-clients/networks';
+import { deriveStorageSKey, ScryptGenParams } from '../../lib-common/crypto/key-derivation';
 import { FileException, makeFileException } from '../../lib-common/exceptions/file';
 import { AsyncSBoxCryptor } from 'xsp-files';
-import { makeFSCollection, readonlyWrapFSCollection } from '../../lib-client/fs-utils/fs-collection';
+import { makeFSCollection, readonlyWrapFSCollection } from '../../lib-common/fs-utils/fs-collection';
 import { asyncFind } from '../../lib-common/async-iter';
 import { join } from 'path';
 import * as fs from '../../lib-common/async-fs-node';
 import { errWithCause } from '../../lib-common/exceptions/error';
 import { StoragePathForUser } from '../app-files';
-import { LogError } from '../../lib-client/logging/log-to-file';
+import { LogError } from '../../lib-common/log-to-file';
 import { MakeNet } from '..';
 import { initSysFolders, sysFolders, userFilesOnDevice } from './system-folders';
 import { AppDataFolders } from './system-folders/apps-data';
 import { SYSTEM_PREFIX } from './common/constants';
 import { assert } from '../../lib-common/assert';
 import type { Cryptor } from 'ecma-nacl-cryptors';
-import { AsyncRNG } from '../../lib-common/rng-def';
+import { AsyncRNG } from '../../lib-common/crypto/rng-def';
 
 type EncryptionException = web3n.EncryptionException;
 type WritableFS = web3n.files.WritableFS;

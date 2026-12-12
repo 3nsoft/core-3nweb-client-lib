@@ -21,7 +21,7 @@
 
 import { box, secret_box as sbox } from 'ecma-nacl';
 import { base64 } from '../../lib-common/buffer-utils';
-import { AsyncRNG, stringOfB64Chars } from '../../lib-common/rng-def';
+import { AsyncRNG, stringOfB64Chars } from '../../lib-common/crypto/rng-def';
 
 type JsonKey = web3n.keys.JsonKey;
 type JsonKeyShort = web3n.keys.JsonKeyShort;

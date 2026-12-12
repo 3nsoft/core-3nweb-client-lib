@@ -20,17 +20,17 @@ import { SegmentsWriter, KEY_LENGTH, makeSegmentsWriter, AsyncSBoxCryptor, idToH
 	from 'xsp-files';
 import * as delivApi from '../../../lib-common/service-api/asmail/delivery';
 import { base64, base64urlSafe, utf8 } from '../../../lib-common/buffer-utils';
-import { FolderInJSON } from '../../../lib-client/xsp-fs/common';
-import { serializeFolderInfo } from '../../../lib-client/xsp-fs/folder-node-serialization';
+import { FolderInJSON } from '../../../lib-common/xsp-fs/common';
+import { serializeFolderInfo } from '../../../lib-common/xsp-fs/folder-node-serialization';
 import { copy } from '../../../lib-common/json-utils';
 import { MsgEnvelope, SuggestedNextKeyPair, MetaForNewKey,
 	MetaForEstablishedKeyPair, SendingParams }
 	from './common';
 import { isContainerEmpty, iterFilesIn, iterFoldersIn }
 	from './attachments-container';
-import { Encryptor } from '../../../lib-common/async-cryptor-wrap';
-import { cryptoWorkLabels } from '../../../lib-client/cryptor-work-labels';
-import { AsyncRNG } from '../../../lib-common/rng-def';
+import { Encryptor } from '../../../lib-common/crypto/async-cryptor-wrap';
+import { cryptoWorkLabels } from '../../../lib-common/crypto/cryptor-work-labels';
+import { AsyncRNG } from '../../../lib-common/crypto/rng-def';
 import type { Attachments } from '../delivery/common';
 
 type FileByteSource = web3n.files.FileByteSource;

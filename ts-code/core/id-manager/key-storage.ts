@@ -15,7 +15,7 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { LogError, LogWarning } from "../../lib-client/logging/log-to-file";
+import { LogError, LogWarning } from "../../lib-common/log-to-file";
 import { assert } from "../../lib-common/assert";
 import { errWithCause } from "../../lib-common/exceptions/error";
 

@@ -15,7 +15,7 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { LogError } from "../../lib-client/logging/log-to-file";
+import { LogError } from "../../lib-common/log-to-file";
 import { checkAndTransformAddress, toCanonicalAddress } from "../../lib-common/canonical-address";
 import { initSyncedFile, watchAndApplyChangesFromOtherDevices } from "../../lib-common/dataset-sync/single-file";
 import { deepEqual } from "../../lib-common/json-utils";

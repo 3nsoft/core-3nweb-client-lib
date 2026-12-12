@@ -16,7 +16,7 @@
 */
 
 import { FileException, ensureCorrectFS } from '../../../lib-common/exceptions/file';
-import { MailSender } from '../../../lib-client/asmail/sender';
+import { MailSender } from '../../../lib-common/service-clients/asmail/sender';
 import { Msg } from './msg';
 import { Attachments, makeDeliveryException, ResourcesForSending } from './common';
 import { copy as jsonCopy } from '../../../lib-common/json-utils';

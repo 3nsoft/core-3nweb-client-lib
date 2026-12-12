@@ -15,9 +15,9 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { StorageOwner } from '../../../lib-client/3nstorage/storage-owner';
-import { ObjId } from '../../../lib-client/xsp-fs/common';
-import { ObjDownloader, InitDownloadParts, Section, splitSegsDownloads, Download, DownloadsRunner } from '../../../lib-client/objs-on-disk/obj-on-disk';
+import { StorageOwner } from '../../../lib-common/service-clients/3nstorage/storage-owner';
+import { ObjId } from '../../../lib-common/xsp-fs/common';
+import { ObjDownloader, InitDownloadParts, Section, splitSegsDownloads, Download, DownloadsRunner } from '../../../lib-common/objs-on-disk/obj-version-on-disk';
 import { Layout } from 'xsp-files';
 
 const MAX_GETTING_CHUNK = 512*1024;

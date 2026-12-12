@@ -15,10 +15,10 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ServiceLocator } from '../../lib-client/networks';
-import { MailConfigurator, ParamOnServer } from '../../lib-client/asmail/service-config';
+import { ServiceLocator } from '../../lib-common/service-clients/networks';
+import { MailConfigurator, ParamOnServer } from '../../lib-common/service-clients/asmail/service-config';
+import { NetClient } from '../../lib-common/service-clients/request-utils';
 import { GetSigner } from '../id-manager';
-import { NetClient } from '../../lib-client/request-utils';
 
 type Service = web3n.asmail.ASMailConfigService;
 type ASMailConfigParams = web3n.asmail.ASMailConfigParams;

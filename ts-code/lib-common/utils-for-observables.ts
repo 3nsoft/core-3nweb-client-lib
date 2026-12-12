@@ -10,7 +10,7 @@
 
 import { from, Observable, of, PartialObserver, Subject, Subscription, throwError } from 'rxjs';
 import { mergeMap, share, tap } from 'rxjs/operators';
-import { defer } from './processes/deferred';
+import { sleep } from './processes/sleep';
 
 /**
  * This is a pipeable operator that runs given async process on completion and
@@ -168,51 +168,55 @@ export interface CancellableProc {
 	stop: () => void;
 }
 
-export function toCancellableProc(procStart: Promise<Observable<unknown>>): CancellableProc {
-	const whenStops = defer<void>();
-	const sub = from(procStart)
-	.pipe(
-		mergeMap(event$ => event$),
-	)
-	.subscribe({
-		error: () => {
-			whenStops.resolve();
-		},
-		complete: () => {
-			whenStops.resolve();
+export class RestartableProc {
+	private runningProcs: Subscription|undefined = undefined;
+	private shouldProcRestart = false;
+
+	constructor(
+		private readonly restartAwaitSecs: number,
+		private readonly makeProc: () => Observable<unknown>
+	) {
+		Object.seal(this);
+	}
+
+	private startProc(): void {
+		let sleepBeforeConnect: Promise<void>;
+		if (this.runningProcs) {
+			this.runningProcs.unsubscribe();
+			this.runningProcs = undefined;
+			sleepBeforeConnect = sleep(this.restartAwaitSecs*1000);
+		} else {
+			sleepBeforeConnect = sleep(1);
 		}
-	});
-	return {
-		stop: () => {
-			sub.unsubscribe();
-			whenStops.resolve();
-		},
-		completion: whenStops.promise
-	};
-}
-
-export class CancellableProcHolder {
-
-	proc: CancellableProc|undefined = undefined;
-
-	startWith(procStart: Promise<Observable<unknown>>): void {
-		const proc = toCancellableProc(procStart);
-		proc.completion.then(() => {
-			if (this.proc === proc) {
-				this.proc = undefined;
+		const clearAndRestartIfShould = () => {
+			this.runningProcs = undefined;
+			if (this.shouldProcRestart) {
+				this.startProc();
 			}
+		};
+		this.runningProcs = from(sleepBeforeConnect)
+		.pipe(
+			mergeMap(() => this.makeProc())
+		)
+		.subscribe({
+			complete: clearAndRestartIfShould,
+			error: clearAndRestartIfShould
 		});
-		this.proc = proc;
 	}
 
-	stop(): Promise<void>|undefined {
-		const proc = this.proc;
-		if (!proc) {
-			return;
+	stop(): void {
+		this.shouldProcRestart = false;
+		this.runningProcs?.unsubscribe();
+		this.runningProcs = undefined;
+	}
+
+	start(): void {
+		this.shouldProcRestart = true;
+		if (!this.runningProcs) {
+			this.startProc();
 		}
-		this.proc = undefined;
-		proc.stop();
-		return proc.completion;
 	}
 
 }
+Object.freeze(RestartableProc.prototype);
+Object.freeze(RestartableProc);

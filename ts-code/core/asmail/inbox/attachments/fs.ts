@@ -15,12 +15,12 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Storage, NodesContainer, StorageGetter, FolderInJSON, LocalObjStatus, ObjId } from '../../../../lib-client/xsp-fs/common';
-import { XspFS } from '../../../../lib-client/xsp-fs/fs';
+import { Storage, NodesContainer, StorageGetter, FolderInJSON, LocalObjStatus, ObjId } from '../../../../lib-common/xsp-fs/common';
+import { XspFS } from '../../../../lib-common/xsp-fs/fs';
 import { AsyncSBoxCryptor, ObjSource } from 'xsp-files';
 import { MsgOnDisk } from '../msg-on-disk';
-import { LogError } from '../../../../lib-client/logging/log-to-file';
-import { AsyncRNG } from '../../../../lib-common/rng-def';
+import { LogError } from '../../../../lib-common/log-to-file';
+import { AsyncRNG } from '../../../../lib-common/crypto/rng-def';
 
 type FSType = web3n.files.FSType;
 type ReadonlyFS = web3n.files.ReadonlyFS;

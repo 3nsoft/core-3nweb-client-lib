@@ -16,7 +16,7 @@
 */
 
 import { ObjectReference } from '../../ipc-via-protobuf/protobuf-msg';
-import { ProtoType } from '../../lib-client/protobuf-type';
+import { ProtoType } from '../../lib-common/protobuf-type';
 import { copy as copyJSON } from '../../lib-common/json-utils';
 import { json_ipc } from '../../protos/json-ipc.proto';
 

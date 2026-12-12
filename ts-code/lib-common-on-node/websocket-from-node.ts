@@ -17,13 +17,13 @@
 
 import * as WebSocket from 'ws';
 import type { IncomingMessage, OutgoingHttpHeaders } from 'http';
-import { SESSION_ID_HEADER, Reply, ConnectionStatus, RequestOpts, OpenServiceEventsSource } from '../lib-client/request-utils';
+import { SESSION_ID_HEADER, Reply, OpenServiceEventsSource } from '../lib-common/service-clients/request-utils';
 import { defer, Deferred } from '../lib-common/processes/deferred';
 import { makeConnectionException } from '../lib-common/exceptions/http';
 import { globalAgent, Agent } from 'https';
-import { MultiObserverWrap, type Envelope, type RawDuplex } from '../lib-common/ipc/generic-ipc';
-import { Observable, share, Subject } from 'rxjs';
+import { type Envelope, type RawDuplex } from '../lib-common/ipc/generic-ipc';
 import { makeRuntimeException } from '../lib-common/exceptions/runtime';
+import { Subject } from 'rxjs';
 
 export interface WSException extends web3n.RuntimeException {
 	type: 'websocket',
@@ -44,22 +44,14 @@ export function makeServiceEventsSourceFromNode(
 		if (rep.status !== 200) {
 			return rep as any;
 		}
-		const { comm, heartbeat } = makeJsonCommPoint(rep.data);
 		return {
 			status: rep.status,
-			data: {
-				comm,
-				watch: obs => {
-					const sub = heartbeat.subscribe(obs);
-					return () => sub.unsubscribe();
-				}
-			}
+			comm: makeJsonCommPoint(rep.data)
 		};
 	}
 }
 
 const MAX_TXT_BUFFER = 64*1024;
-const CLIENT_SIDE_PING_PERIOD = 10*1000;
 
 /**
  * This creates a json communication point on a given web socket.
@@ -67,56 +59,37 @@ const CLIENT_SIDE_PING_PERIOD = 10*1000;
  * messages.
  * @param ws 
  */
-function makeJsonCommPoint(ws: WebSocket): {
-	comm: RawDuplex<Envelope>; heartbeat: Observable<ConnectionStatus>;
-} {
+function makeJsonCommPoint(ws: WebSocket): RawDuplex<Envelope> {
 	
-	const observers = new MultiObserverWrap<Envelope>();
-
-	const { heartbeat, healthyBeat, otherBeat } = makeHeartbeat(ws.url);
-
-	let outstandingPongs = 0;
-	let closedByPingProc = false;
-	const pingRepeat = setInterval(() => {
-		if (outstandingPongs >= 2) {
-			ws.close();
-			closedByPingProc = true;
-			clearInterval(pingRepeat);
+	let sinkForEnvelopesFromWS: Subject<Envelope>|undefined = new Subject<Envelope>();
+	function closeEnvelopesFromWS(err?: any) {
+		if (!sinkForEnvelopesFromWS) {
 			return;
 		}
-		if (outstandingPongs > 0) {
-			otherBeat('heartbeat-skip', { missingPongsFromServer: outstandingPongs });
+		if (err) {
+			sinkForEnvelopesFromWS.error(err);
+		} else {
+			sinkForEnvelopesFromWS.complete();
 		}
-		ws.ping();
-		outstandingPongs += 1;
-	}, CLIENT_SIDE_PING_PERIOD);
+		sinkForEnvelopesFromWS = undefined;
+	}
 
 	ws.on('message', data => {
-		if (observers.done) { return; }
-
-		let env: Envelope;
+		if (!sinkForEnvelopesFromWS) { return; }
 		try {
-			env = JSON.parse((data as Buffer).toString('utf8'));
+			const env: Envelope = JSON.parse((data as Buffer).toString('utf8'));
+			sinkForEnvelopesFromWS.next(env);
 		} catch (err) {
+			closeEnvelopesFromWS(err);
 			ws.close();
-			clearInterval(pingRepeat);
-			otherBeat('disconnected', err, true);
-			observers.error(err);
-			return;
 		}
-
-		observers.next(env);
-		healthyBeat();
 	});
 
 	ws.on('close', (code, reason) => {
-		clearInterval(pingRepeat);
 		if (code === 1000) {
-			otherBeat('disconnected', { socketClosed: true }, true);
-			observers.complete();
+			closeEnvelopesFromWS();
 		} else {
-			otherBeat('disconnected', { error: { code, reason } }, true);
-			observers.error(makeWSException({
+			closeEnvelopesFromWS(makeWSException({
 				socketClosed: true,
 				cause: { code, reason }
 			}));
@@ -124,70 +97,35 @@ function makeJsonCommPoint(ws: WebSocket): {
 	});
 
 	ws.on('error', (err?: any): void => {
-		otherBeat('disconnected', err, true);
-		observers.error(makeWSException({ cause: err }));
-		clearInterval(pingRepeat);
+		closeEnvelopesFromWS(makeWSException({ cause: err }));
 		ws.close();
 	});
 
 	ws.on('ping', () => {
 		ws.pong();
-		healthyBeat();
-	});
-
-	ws.on('pong', () => {
-		healthyBeat();
-		outstandingPongs = 0;
 	});
 
 	const comm: RawDuplex<Envelope> = {
-		subscribe: obs => observers.add(obs),
+		subscribe: obs => {
+			if (!sinkForEnvelopesFromWS) {
+				throw Error(`WebSocket has already been closed`);
+			}
+			const sub = sinkForEnvelopesFromWS.subscribe(obs);
+			return () => {
+				sub.unsubscribe();
+				closeEnvelopesFromWS();
+				ws.close();
+			}
+		},
 		postMessage(env: Envelope): void {
 			if ((ws as any).bufferedAmount > MAX_TXT_BUFFER) {
-				otherBeat('heartbeat', { slowSocket: true });
 				throw makeWSException({ socketSlow: true });
 			}
 			ws.send(JSON.stringify(env));
 		}
 	};
 
-	otherBeat('connected', {});
-
-	return { comm, heartbeat };
-}
-
-function makeHeartbeat(url: string) {
-
-	const status = new Subject<ConnectionStatus>();
-
-	let lastInfo = Date.now();
-
-	function healthyBeat(): void {
-		const now = Date.now();
-		status.next({
-			type: 'heartbeat',
-			url,
-			ping: now - lastInfo
-		});
-		lastInfo = now;
-	}
-
-	function otherBeat(type: ConnectionStatus['type'], params: Partial<ConnectionStatus>, end = false): void {
-		status.next({
-			type,
-			url,
-			...params				
-		});
-		if (end) {
-			status.complete();
-		}
-	}
-
-	return {
-		heartbeat: status.asObservable().pipe(share()),
-		healthyBeat,
-		otherBeat
-	};
+	return comm;
 }
 
 function openSocketFromNode(
