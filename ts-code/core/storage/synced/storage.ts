@@ -59,7 +59,7 @@ export class SyncedStore implements SyncedStorage {
 		public readonly logError: LogError
 	) {
 		this.remoteEvents = new RemoteEvents(
-			this.remoteStorage, this.files, this.broadcastNodeEvent.bind(this), PING_PERIOD_SECS*1000, this.logError
+			this.remoteStorage, this.files, this.broadcastNodeEvent.bind(this), PING_PERIOD_SECS, this.logError
 		);
 		this.uploader = new UpSyncer(this.remoteStorage, this.logError);
 		Object.seal(this);

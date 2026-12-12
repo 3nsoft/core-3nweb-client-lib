@@ -90,6 +90,7 @@ export class RemoteEvents {
 				const stopPing = startPeriodicPing(client, this.pingPeriodSecs*1000, obs);
 				return () => {
 					stopPing();
+					signalState({ type: 'disconnected' });
 					client.close();
 				}
 			}
