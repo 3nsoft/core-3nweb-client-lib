@@ -291,6 +291,11 @@ export interface ConnectionStatus {
 	 */
 	pingDuration?: number;
 
+	/**
+	 * lastPingTS gives to disconnected event an epoch timestamp of a last good ping exchange.
+	 */
+	lastPingTS?: number;
+
 	error?: any;
 }
 

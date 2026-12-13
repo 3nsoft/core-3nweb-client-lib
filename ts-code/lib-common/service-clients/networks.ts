@@ -289,6 +289,20 @@ function makeServiceLocatorInDNS(getResolvers: () => DnsResolver[]) {
   if (getResolvers().length === 0) {
     throw Error(`no DNS resolvers given`);
   }
+
+  const successfullResolvers = new Set<DnsResolver>();
+  function successfullToFront(r1: DnsResolver, r2: DnsResolver) {
+    const ok1 = successfullResolvers.has(r1);
+    const ok2 = successfullResolvers.has(r2);
+    if (ok1 && !ok2) {
+      return -1;
+    } else if (ok1 && -ok2) {
+      return 1;
+    } else {
+      return 0;
+    }
+  }
+
   async function locateInDNS(
     address: string, serviceLabel: DNSLabel, logError: LogError
   ): ReturnType<ServiceLocator> {
@@ -296,22 +310,26 @@ function makeServiceLocatorInDNS(getResolvers: () => DnsResolver[]) {
     let exc: any = undefined;
     let connectionExc: DNSConnectException|undefined = undefined;
     const resolvers = getResolvers();
+    resolvers.sort(successfullToFront);
     for (let i=0; i<resolvers.length; i+=1) {
       const resolver = resolvers[i];
       let txtRecords: string[][];
       try {
         txtRecords = await resolver.resolveTxt(domain);
+        successfullResolvers.add(resolver);
       } catch (err) {
         await logError(err, `Resolver ${i+1} fails to get TXT records of ${domain}`);
         const { code, hostname, message } = (err as DnsError);
         if (code === NODATA) {
           exc = noServiceRecordExc(address);
+          successfullResolvers.add(resolver);
         } else if ((code === SERVFAIL)
         || (code === CONNREFUSED)
         || (code === TIMEOUT)) {
           connectionExc ??= noConnectionExc({ code, hostname, message });
         } else if ((code === NOTFOUND) || hostname) {
           exc ??= domainNotFoundExc(address, { code, hostname, message });
+          successfullResolvers.add(resolver);
         } else {
           exc ??= err;
         }

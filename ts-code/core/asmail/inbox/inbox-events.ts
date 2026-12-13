@@ -59,6 +59,7 @@ export class InboxEvents {
 	readonly connectionEvent$ = this.connectionEvents.asObservable().pipe(share());
 	private readonly proc: RestartableProc;
 	private disconnectedAt: number|undefined = undefined;
+	private lastPingTS: number|undefined = undefined;
 
 	constructor(
 		private readonly msgReceiver: MailRecipient,
@@ -68,6 +69,7 @@ export class InboxEvents {
 		private readonly listNewMsgs: (fromTS: number) => Promise<MsgInfo[]>,
 		private readonly rmMsg: (msgId: string) => Promise<void>,
 		private readonly pingPeriodSecs: number,
+		private readonly pingRequestTimeoutSecs: number,
 		private readonly logError: LogError
 	) {
 		this.proc = new RestartableProc(this.pingPeriodSecs, this.makeAllProcs.bind(this));
@@ -75,7 +77,13 @@ export class InboxEvents {
 	}
 
 	private makeAllProcs(): Observable<unknown> {
-		return from(this.msgReceiver.openEventSource())
+		return from(this.msgReceiver.openEventSource()
+			.catch((exc: ConnectException) => {
+				const signalState = this.makeConnectionSignalingFn(exc.url!);
+				signalState({ type: 'disconnected', error: exc });
+				throw exc;
+			})
+		)
 		.pipe(
 			mergeMap(({ client, url }) => {
 				const pingProc = this.makePingProc(client, url);
@@ -87,24 +95,37 @@ export class InboxEvents {
 		);
 	}
 
-	private makePingProc(client: SubscribingClient, url: string): Observable<PingRequestEvent> {
-		const signalState = (params: Pick<InboxConnectionStatus, 'type'|'pingDuration'|'error'>): void => {
-			this.connectionEvents.next({ service: 'inbox', url, ...params });
+	private makeConnectionSignalingFn(url: string): (
+		(params: Pick<InboxConnectionStatus, 'type'|'pingDuration'|'error'|'lastPingTS'>) => void
+	) {
+		return params => {
+			const event: InboxConnectionStatus = { service: 'inbox', url, ...params };
 			switch (params.type) {
 				case 'connected':
 				case 'ping':
 					this.msgReceiver.connectedState.setState();
+					this.lastPingTS = Date.now();
 					break;
 				case 'disconnected':
 					this.msgReceiver.connectedState.clearState();
-					this.disconnectedAt = Date.now();
+					event.lastPingTS = this.lastPingTS;
+					if (!this.disconnectedAt) {
+						this.disconnectedAt = this.lastPingTS;
+					}
 					break;
 			}
+			this.connectionEvents.next(event);
 		};
+	}
+
+	private makePingProc(client: SubscribingClient, url: string): Observable<PingRequestEvent> {
+		const signalState = this.makeConnectionSignalingFn(url);
 		signalState({ type: 'connected' });
 		return new Observable<PingRequestEvent>(
 			obs => {
-				const stopPing = startPeriodicPing(client, this.pingPeriodSecs*1000, obs);
+				const stopPing = startPeriodicPing(
+					client, this.pingPeriodSecs*1000, this.pingRequestTimeoutSecs*1000, obs
+				);
 				return () => {
 					stopPing();
 					signalState({ type: 'disconnected' });

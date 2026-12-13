@@ -15,24 +15,44 @@
  this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { makeRuntimeException } from "../exceptions/runtime";
+import { sleep } from "../processes/sleep";
 import { RequestingClient } from "./generic-ipc";
 
 export interface PingRequestEvent {
 	pingDurationMillis: number;
 }
 
+type EventSourceConnectException = web3n.EventSourceConnectException;
+
 export function startPeriodicPing(
-	client: RequestingClient, periodMillis: number, obs: web3n.Observer<PingRequestEvent>
+	client: RequestingClient, periodMillis: number, pingTimeoutMillis: number, obs: web3n.Observer<PingRequestEvent>
 ): (() => void) {
-	
+
+	if (periodMillis < 2*pingTimeoutMillis) {
+		throw TypeError(`Ping request timeout should less than a half of process period.`);
+	}
+
 	async function ping() {
 		try {
 			const start = Date.now();
-			await client.pingServiceSide();
-			const pingDurationMillis = Date.now() - start;
-			obs.next?.({ pingDurationMillis });
-			if (scheduled) {
-				scheduled = setTimeout(ping, periodMillis);
+			let pingReceived = false;
+			await Promise.race([
+				client.pingServiceSide().then(() => {
+					pingReceived = true;
+				}),
+				sleep(pingTimeoutMillis).then(() => {
+					if (!pingReceived) {
+						throw makeRuntimeException<EventSourceConnectException>('connect', {}, { timeout: true });
+					}
+				})
+			]);
+			if (pingReceived) {
+				const pingDurationMillis = Date.now() - start;
+				obs.next?.({ pingDurationMillis });
+				if (scheduled) {
+					scheduled = setTimeout(ping, periodMillis);
+				}
 			}
 		} catch (err) {
 			obs.error?.(err);

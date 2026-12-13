@@ -124,6 +124,7 @@ type R = ResourcesForReceiving['correspondents'];
 const MSG_INDEX_FOLDER = 'msg-index';
 
 const PING_PERIOD_SECS = 15;
+const PING_REQUEST_TIMEOUT_SECS = 5;
 
 /**
  * Instance of this class represents inbox-on-mail-server.
@@ -154,7 +155,9 @@ export async function makeInboxOnServer(
 	const downloader = new MsgDownloader(msgReceiver);
 	const cache = await CachedMessages.makeFor(cachePath, downloader, r.logError);
 	const index = await makeMsgIndex(indexSyncedFS, indexLocalFS, r.logError);
-	const inboxEvents = new InboxEvents(msgReceiver, getMsg, listNewMsgs, removeMsg, PING_PERIOD_SECS, r.logError);
+	const inboxEvents = new InboxEvents(
+		msgReceiver, getMsg, listNewMsgs, removeMsg, PING_PERIOD_SECS, PING_REQUEST_TIMEOUT_SECS, r.logError
+	);
 
 	inboxEvents.resumeNetworkActivity();
 

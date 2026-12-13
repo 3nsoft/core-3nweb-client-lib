@@ -39,6 +39,7 @@ type OptionsToAdopteRemote = web3n.files.OptionsToAdopteRemote;
 type UploadEvent = web3n.files.UploadEvent;
 
 const PING_PERIOD_SECS = 15;
+const PING_REQUEST_TIMEOUT_SECS = 5;
 
 
 export class SyncedStore implements SyncedStorage {
@@ -59,7 +60,8 @@ export class SyncedStore implements SyncedStorage {
 		public readonly logError: LogError
 	) {
 		this.remoteEvents = new RemoteEvents(
-			this.remoteStorage, this.files, this.broadcastNodeEvent.bind(this), PING_PERIOD_SECS, this.logError
+			this.remoteStorage, this.files, this.broadcastNodeEvent.bind(this),
+			PING_PERIOD_SECS, PING_REQUEST_TIMEOUT_SECS, this.logError
 		);
 		this.uploader = new UpSyncer(this.remoteStorage, this.logError);
 		Object.seal(this);

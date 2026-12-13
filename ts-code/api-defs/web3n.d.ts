@@ -61,6 +61,11 @@ declare namespace web3n {
 		noImplementationSet?: true;
 	}
 
+	interface EventSourceConnectException extends ConnectException {
+		connectType: 'event-source';
+		timeout?: true;
+	}
+
 	interface HTTPException extends HTTPErrorDetails {
 		type: 'http-request';
 		status: number;

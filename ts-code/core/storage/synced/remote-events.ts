@@ -27,6 +27,7 @@ import { noop } from '../common/utils';
 import { SubscribingClient } from '../../../lib-common/ipc/generic-ipc';
 import { RestartableProc } from '../../../lib-common/utils-for-observables';
 import { PingRequestEvent, startPeriodicPing } from '../../../lib-common/ipc/event-src-ping';
+import { ConnectException } from '../../../lib-common/exceptions/http';
 
 export interface StorageConnectionStatus extends ConnectionStatus {
 	service: 'storage';
@@ -42,12 +43,14 @@ export class RemoteEvents {
 	private readonly connectionEvents = new Subject<StorageConnectionStatus>();
 	readonly connectionEvent$ = this.connectionEvents.asObservable().pipe(share());
 	private readonly proc: RestartableProc;
+	private lastPingTS: number|undefined = undefined;
 
 	constructor(
 		private readonly remoteStorage: StorageOwner,
 		private readonly files: ObjFiles,
 		private readonly broadcastNodeEvent: Storage['broadcastNodeEvent'],
 		private readonly pingPeriodSecs: number,
+		private readonly pingRequestTimeoutSecs: number,
 		private readonly logError: LogError
 	) {
 		this.proc = new RestartableProc(this.pingPeriodSecs, this.makeAllProcs.bind(this));
@@ -55,7 +58,13 @@ export class RemoteEvents {
 	}
 
 	private makeAllProcs(): Observable<unknown> {
-		return from(this.remoteStorage.openEventSource())
+		return from(this.remoteStorage.openEventSource()
+			.catch((exc: ConnectException) => {
+				const signalState = this.makeConnectionSignalingFn(exc.url!);
+				signalState({ type: 'disconnected', error: exc });
+				throw exc;
+			})
+		)
 		.pipe(
 			mergeMap(({ client, url }) => {
 				return merge(
@@ -71,23 +80,34 @@ export class RemoteEvents {
 		);
 	}
 
-	private makePingProc(client: SubscribingClient, url: string): Observable<PingRequestEvent> {
-		const signalState = (params: Pick<StorageConnectionStatus, 'type'|'pingDuration'|'error'>): void => {
-			this.connectionEvents.next({ service: 'storage', url, ...params });
+	private makeConnectionSignalingFn(url: string): (
+		(params: Pick<StorageConnectionStatus, 'type'|'pingDuration'|'error'>) => void 
+	) {
+		return params => {
+			const event: StorageConnectionStatus = { service: 'storage', url, ...params };
 			switch (params.type) {
 				case 'connected':
 				case 'ping':
 					this.remoteStorage.connectedState.setState();
+					this.lastPingTS = Date.now();
 					break;
 				case 'disconnected':
 					this.remoteStorage.connectedState.clearState();
+					event.lastPingTS = this.lastPingTS;
 					break;
 			}
+			this.connectionEvents.next(event);
 		};
+	}
+
+	private makePingProc(client: SubscribingClient, url: string): Observable<PingRequestEvent> {
+		const signalState = this.makeConnectionSignalingFn(url);
 		signalState({ type: 'connected' });
 		return new Observable<PingRequestEvent>(
 			obs => {
-				const stopPing = startPeriodicPing(client, this.pingPeriodSecs*1000, obs);
+				const stopPing = startPeriodicPing(
+					client, this.pingPeriodSecs*1000, this.pingRequestTimeoutSecs*1000, obs
+				);
 				return () => {
 					stopPing();
 					signalState({ type: 'disconnected' });
